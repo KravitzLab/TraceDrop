@@ -14,6 +14,7 @@
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:7px;flex:none}.choice{font-size:19px;letter-spacing:.07em;font-weight:850;display:flex;gap:10px;align-items:center;justify-content:center;min-height:63px;border-radius:0}.choice span{font-size:25px}.bad-choice{color:var(--red)}.good-choice{color:var(--green)}.bad-choice:hover{background:#ff6d6910}.good-choice:hover{background:#4de6a010}.pause-overlay{position:absolute;inset:0;background:#090d10f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:3}.pause-overlay .primary{max-width:220px}.summary{flex:1;display:flex;flex-direction:column;justify-content:center;padding:36px 0}.summary h2{text-align:center}.summary>p{text-align:center;margin:0}.summary-score{display:flex;flex-direction:column;gap:4px;align-items:center;margin:38px 0}.summary-score strong{font-size:72px;letter-spacing:-.07em;line-height:.95}.summary-score span{text-transform:uppercase;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.18em}.summary-list{margin-bottom:28px}.summary-list>div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #242c31;padding:12px 0;font-size:15px;color:#a7b3b9}.summary-list strong{font-size:20px;color:var(--white);font-variant-numeric:tabular-nums}.summary-list .bad{color:var(--red)}.summary-list .good{color:var(--green)}.export{margin-top:9px}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 @media(min-width:600px){.shell{max-width:420px}.lane{min-height:340px}}@media(max-height:580px){.header{height:44px}.score-top{padding-top:6px}.lane{height:calc(100dvh - 210px);min-height:190px}.choice{min-height:48px}.trace-card{height:100px}}
 
+.game-meta{display:flex;justify-content:flex-end;margin:0;min-height:36px}.game-meta button{padding:0 4px}.lane{height:calc(100dvh - 177px);max-height:none}.header{height:52px}.score-top,.score-stat{display:none!important}@media(max-height:580px){.lane{height:calc(100dvh - 146px)}}
 </style>
 </head>
 <body>
@@ -35,12 +36,7 @@
 </section>
 
 <section id="game" hidden>
-<div class="score-top">
-<div class="score-stat"><span>BAD</span><strong id="badCount" class="bad">0</strong></div>
-<div class="score-stat score-main"><span>RATED</span><strong id="ratedCount">0</strong></div>
-<div class="score-stat"><span>GOOD</span><strong id="goodCount" class="good">0</strong></div>
-</div>
-<div class="game-meta"><span id="progress">1 / 20</span><span><span id="missedCount">0</span> missed</span><button id="pause" class="text-button" aria-label="Pause">Ⅱ</button></div>
+<div class="game-meta"><button id="pause" class="text-button" aria-label="Pause">Ⅱ</button></div>
 <div class="board" id="board" aria-label="Falling trace board">
 <div class="timerTrack"><div id="timerBar"></div></div>
 <div id="lane" class="lane">
@@ -55,7 +51,7 @@
 </div>
 <div class="actions">
 <button id="bad" class="choice bad-choice"><span aria-hidden="true">←</span> BAD</button>
-<span id="timer" class="sr-only">5.0s</span>
+<span id="timer" class="sr-only">3.0s</span>
 <button id="good" class="choice good-choice">GOOD <span aria-hidden="true">→</span></button>
 </div>
 <p class="sr-only" role="status" id="announce"></p>
@@ -77,7 +73,7 @@
 </main>
 <script>
 'use strict';
-const LIMIT=5000, ROUND=20, MIN=-5, MAX=10, STORAGE='tracedrop-v1-session', HISTORY='tracedrop-v1-history';
+const LIMIT=3000, ROUND=20, MIN=-5, MAX=10, STORAGE='tracedrop-v1-session', HISTORY='tracedrop-v1-history';
 const $=id=>document.getElementById(id);
 let bank=[], pools=[], session=null, active=false, paused=false, startedAt=0, accumulated=0, raf=0, nextTimer=0, dx=0, pointer=null, generation=0, trace=null;
 function uuid(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
@@ -100,7 +96,7 @@ function diverseOrder(){
   return shuffle([...picked]);
 }
 function counts(rows){return {right:rows.filter(r=>r.outcome==='right').length,left:rows.filter(r=>r.outcome==='left').length,no_response:rows.filter(r=>r.outcome==='no_response').length};}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'2',timeout_ms:LIMIT};}
+function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'3',timeout_ms:LIMIT};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms'];return [headers.join(','),...s.rows.map((r,i)=>[s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000].map(csvCell).join(','))].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
@@ -108,7 +104,7 @@ function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(session));loc
 function restore(){try{return JSON.parse(localStorage.getItem(STORAGE));}catch{return null;}}
 function download(all=false){const sessions=all?allSessions().filter(s=>s.rows.length):[session].filter(s=>s?.rows.length);if(!sessions.length)return;const parts=sessions.map(csvFor);const csv=parts[0]+parts.slice(1).map(p=>p.slice(p.indexOf('\r\n')+2)).join('');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=all?'tracedrop-all-rounds.csv':'tracedrop-'+session.id+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 function show(which){for(const id of ['setup','game','summary'])$(id).hidden=id!==which;}
-function updateStats(){const c=counts(session.rows);$('progress').textContent=Math.min(session.rows.length+1,session.order.length)+' / '+session.order.length;$('goodCount').textContent=c.right;$('badCount').textContent=c.left;$('missedCount').textContent=c.no_response;$('ratedCount').textContent=c.right+c.left;$('download').hidden=!allSessions().some(s=>s.rows.length);}
+function updateStats(){$('download').hidden=!$('game').hidden||!allSessions().some(s=>s.rows.length);}
 function elapsed(now=performance.now()){return Math.min(LIMIT,accumulated+(paused?0:now-startedAt));}
 function displayTime(ms){$('timer').textContent=((LIMIT-ms)/1000).toFixed(1)+'s';$('timerBar').style.transform='scaleX('+Math.max(0,1-ms/LIMIT)+')';}
 function position(ms){let height=$('lane').clientHeight;const y=(ms/LIMIT)*height;const angle=Math.max(-12,Math.min(12,dx/17));$('card').style.transform='translate3d(calc(-50% + '+dx+'px),'+y+'px,0) rotate('+angle+'deg)';$('card').style.borderColor=dx>25?'#56e3af':dx< -25?'#ff8e84':'';}
@@ -122,7 +118,7 @@ $('clipping').hidden=!(high||low);
 }
 function tick(now,g){if(!active||paused||g!==generation)return;const ms=elapsed(now);if(ms>=LIMIT){displayTime(LIMIT);position(LIMIT);finish('no_response','timeout',LIMIT);return;}displayTime(ms);position(ms);raf=requestAnimationFrame(n=>tick(n,g));}
 function newTrial(){clearTimeout(nextTimer);cancelAnimationFrame(raf);generation++;if(session.rows.length>=session.order.length){summary();return;}trace=bank.find(t=>t.trace_id===session.order[session.rows.length]);if(!trace){summary();return;}
-active=true;paused=false;accumulated=0;dx=0;pointer=null;$('game').hidden=false;$('card').hidden=false;$('card').style.transition='none';$('pauseOverlay').hidden=true;$('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','Pause');$('lastResponse').className='response-flash';$('bad').disabled=$('good').disabled=false;updateStats();draw(trace);position(0);displayTime(0);startedAt=performance.now();$('announce').textContent='Trial '+(session.rows.length+1)+' ready';const g=generation;raf=requestAnimationFrame(n=>tick(n,g));if(document.hidden)setPaused(true);}
+active=true;paused=false;accumulated=0;dx=0;pointer=null;$('game').hidden=false;$('card').hidden=false;$('card').style.transition='none';$('pauseOverlay').hidden=true;$('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','Pause');$('lastResponse').className='response-flash';$('bad').disabled=$('good').disabled=false;updateStats();draw(trace);position(0);displayTime(0);startedAt=performance.now();$('announce').textContent='Trace ready';const g=generation;raf=requestAnimationFrame(n=>tick(n,g));if(document.hidden)setPaused(true);}
 function finish(outcome,input,ms=elapsed()){if(!active||paused)return;active=false;cancelAnimationFrame(raf);generation++;const row=rowFor(trace.trace_id,outcome,ms,input);row.rated_at_utc=new Date().toISOString();session.rows.push(row);persist();updateStats();$('announce').textContent=outcome==='right'?'Good trace recorded':outcome==='left'?'Bad trace recorded':'No response recorded';$('bad').disabled=$('good').disabled=true;
 if(outcome!=='no_response'){$('lastResponse').className='response-flash '+outcome;$('card').style.transition='transform 150ms ease-out';dx=(outcome==='right'?1:-1)*($('lane').clientWidth+100);position(ms);}else $('card').hidden=true;
 nextTimer=setTimeout(()=>{if(session.rows.length>=session.order.length)summary();else newTrial();},outcome==='no_response'?100:160);}
@@ -153,7 +149,7 @@ async function loadBank(){
   }));
   return chunks.flat();
 }
-loadBank().then(data=>{if(!Array.isArray(data)||data.length!==562)throw Error('Incomplete trace bank');bank=data;pools=buildPools(bank);$('start').disabled=false;$('start').textContent='PLAY';$('loadStatus').textContent='20 traces · 5 seconds each';const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;if(saved.completed){summary();}else{show('game');newTrial();setPaused(true);}}}).catch(()=>{$('loadStatus').textContent='Reload to try again.';$('start').textContent='Unavailable';});
+loadBank().then(data=>{if(!Array.isArray(data)||data.length!==562)throw Error('Incomplete trace bank');bank=data;pools=buildPools(bank);$('start').disabled=false;$('start').textContent='PLAY';$('loadStatus').textContent='20 traces · 3 seconds each';const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;if(saved.completed){summary();}else{show('game');newTrial();setPaused(true);}}}).catch(()=>{$('loadStatus').textContent='Reload to try again.';$('start').textContent='Unavailable';});
 
 </script>
 </body>
