@@ -16,6 +16,8 @@
 
 .game-meta{display:flex;justify-content:flex-end;margin:0;min-height:36px}.game-meta button{padding:0 4px}.lane{height:calc(100dvh - 177px);max-height:none}.header{height:52px}.score-top,.score-stat{display:none!important}@media(max-height:580px){.lane{height:calc(100dvh - 146px)}}
 .header-actions{display:flex;align-items:center;gap:12px}.feedback-toggle{font-size:22px;font-weight:600;width:40px;text-align:center;color:var(--green)}.feedback-toggle[aria-pressed="false"]{color:#65737a;text-decoration:line-through}.milestone{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;background:#090d10f5;text-align:center;z-index:4;padding:25px;pointer-events:none}.milestone span{color:var(--green);font-size:40px;line-height:1.05;font-weight:850;letter-spacing:-.04em}.milestone strong{font-size:18px;line-height:1.45;font-weight:650;max-width:280px}.summary-milestone{color:var(--green);font-size:15px;line-height:1.4;margin:0 0 18px!important;font-weight:750}.milestone:not([hidden]){animation:milestone-in .18s ease-out}@keyframes milestone-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.milestone:not([hidden]){animation:none}}
+.duration-label{position:absolute;top:1px;right:2px;color:#87959a;font-size:11px;font-weight:650;letter-spacing:.03em;pointer-events:none}
+.milestone{pointer-events:auto;gap:18px;background:radial-gradient(circle at 50% 44%,#232a40 0%,#10141d 52%,#090d10 100%);padding:4px 12px}.comic-frame{width:100%;max-width:355px;aspect-ratio:1.07;position:relative;filter:drop-shadow(4px 8px 0 #06080a)}.comic-burst{position:absolute;inset:0;background:#ffcc32;clip-path:polygon(50% 0,57% 15%,70% 3%,71% 21%,91% 10%,84% 30%,100% 40%,87% 49%,99% 65%,81% 66%,88% 88%,68% 82%,62% 100%,50% 84%,37% 98%,33% 81%,13% 88%,20% 67%,0 65%,13% 50%,0 36%,17% 31%,7% 12%,30% 21%,32% 4%,43% 16%)}.comic-burst:after{content:'';position:absolute;inset:7px;clip-path:inherit;background:radial-gradient(circle at 50% 40%,#ffe79c,#ffcb32 70%)}.comic-copy{position:absolute;inset:19% 13%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;transform:rotate(-5deg);color:#1a1620;text-shadow:none}.comic-copy b{font-family:Impact,'Arial Black',system-ui,sans-serif;font-weight:950;font-style:italic;letter-spacing:-.065em;color:#c72134;font-size:clamp(33px,10vw,63px);line-height:1;text-shadow:2px 2px 0 #fff6d4,-1px -1px 0 #111,1px -1px 0 #111,-1px 1px 0 #111,1px 1px 0 #111}.comic-copy span{color:#16131c;font-weight:900;font-size:25px;letter-spacing:-.04em}.comic-copy strong{color:#1a1620;font-size:clamp(13px,4vw,17px);font-weight:850;line-height:1.26;max-width:220px}.comic-button{min-width:205px;background:#e43b4e;color:#fffbea;font-weight:900;letter-spacing:.08em;font-size:19px;min-height:54px;border:3px solid #06080a;box-shadow:4px 5px 0 #ffcc32;transform:rotate(-2deg);padding:8px 16px}.comic-button:active{transform:rotate(-2deg) translate(2px,2px);box-shadow:2px 3px 0 #ffcc32}@media(max-height:550px){.comic-frame{max-width:230px}.comic-copy b{font-size:34px}.comic-copy span{font-size:18px}.comic-copy strong{font-size:12px}.milestone{gap:6px}.comic-button{min-height:40px;min-width:160px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -28,7 +30,7 @@
 <section id="setup" class="setup">
 <div class="start-content">
 <h2>Rate the trace.</h2>
-<p>Real five-minute processed signals</p>
+<p>Real 1-, 2- and 5-minute processed signals</p>
 <div class="rule-row"><span class="bad">← Bad</span><span class="muted">↓ Skip</span><span class="good">Good →</span></div>
 <button id="start" class="primary" disabled>LOADING</button>
 <input id="participant" maxlength="80" placeholder="Participant ID (optional)" autocomplete="off" aria-label="Participant ID (optional)">
@@ -43,11 +45,12 @@
 <div id="lane" class="lane">
 <div id="lastResponse" class="response-flash" aria-hidden="true"></div>
 <div class="drop-line"></div>
-<article id="card" class="trace-card" aria-label="Five-minute processed trace">
-<canvas id="traceCanvas" role="img" aria-label="Processed fluorescence z score over five minutes; fixed scale"></canvas>
+<article id="card" class="trace-card" aria-label="Processed photometry trace">
+<canvas id="traceCanvas" role="img" aria-label="Processed fluorescence z score; fixed scale"></canvas>
+<span id="durationLabel" class="duration-label"></span>
 </article>
 </div>
-<div id="milestone" class="milestone" role="status" aria-live="polite" hidden><span id="milestoneNumber"></span><strong id="milestoneMessage"></strong></div>
+<div id="milestone" class="milestone" role="dialog" aria-modal="true" aria-labelledby="milestoneNumber" hidden><div class="comic-frame"><div class="comic-burst"></div><div class="comic-copy"><b id="milestoneWord"></b><span id="milestoneNumber"></span><strong id="milestoneMessage"></strong></div></div><button id="continueMilestone" class="comic-button">LET’S GO!</button></div>
 <div id="pauseOverlay" class="pause-overlay" hidden><h2>Paused</h2><button id="resume" class="primary">RESUME</button><button id="end" class="text-button">End round</button></div>
 </div>
 <div class="actions">
@@ -59,7 +62,6 @@
 </section>
 
 <section id="summary" class="summary" hidden>
-<p id="summaryMilestone" class="summary-milestone" hidden></p>
 <h2 id="summaryTitle">Round complete.</h2>
 <p id="summaryText" class="muted"></p>
 <div class="summary-score"><strong id="sumRated">0</strong><span>rated</span></div>
@@ -77,17 +79,18 @@
 'use strict';
 const LIMIT=3000, ROUND=20, MIN=-5, MAX=10, STORAGE='tracedrop-v1-session', HISTORY='tracedrop-v1-history';
 const $=id=>document.getElementById(id);
-const FEEDBACK_PREF='tracedrop-feedback';let feedbackEnabled=true,audioCtx=null,lastMilestone=null;
+const FEEDBACK_PREF='tracedrop-feedback';let feedbackEnabled=true,audioCtx=null;
 try{feedbackEnabled=localStorage.getItem(FEEDBACK_PREF)!=='off';}catch{}
 function syncFeedback(){const b=$('feedback');b.setAttribute('aria-pressed',String(feedbackEnabled));b.setAttribute('aria-label',feedbackEnabled?'Sound and vibration on':'Sound and vibration off');}
 function unlockAudio(){if(!feedbackEnabled)return null;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});return audioCtx;}catch{return null;}}
-function swipeFeedback(){if(!feedbackEnabled)return;try{navigator.vibrate?.(18);}catch{}const ctx=unlockAudio();if(!ctx)return;const play=()=>{try{const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(1100,t);o.frequency.exponentialRampToValueAtTime(500,t+.045);g.gain.setValueAtTime(.075,t);g.gain.exponentialRampToValueAtTime(.001,t+.045);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.05);}catch{}};if(ctx.state==='running')play();else ctx.resume().then(play).catch(()=>{});}
+function swipeFeedback(outcome){if(!feedbackEnabled)return;try{navigator.vibrate?.(18);}catch{}const ctx=unlockAudio();if(!ctx)return;const play=()=>{try{const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(outcome==='right'?850:650,t);o.frequency.exponentialRampToValueAtTime(outcome==='right'?1400:350,t+.045);g.gain.setValueAtTime(.075,t);g.gain.exponentialRampToValueAtTime(.001,t+.045);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.05);}catch{}};if(ctx.state==='running')play();else ctx.resume().then(play).catch(()=>{});}
 const cheers=['Good job, you’re improving data quality for everyone!','You’re saving the world from bad data!','Data quality hero!','Every rating helps make science better.','Your fellow scientists thank you!'];
 function milestoneFor(total){return total>0&&total%10===0?{total,message:cheers[(Math.floor(total/10)-1)%cheers.length]}:null;}
 function lifetimeRatings(){return allSessions().filter(s=>s.participant===session.participant).reduce((n,s)=>n+s.rows.filter(r=>r.outcome==='left'||r.outcome==='right').length,0);}
-function showMilestone(m){$('milestoneNumber').textContent=m.total+' ratings!';$('milestoneMessage').textContent=m.message;$('milestone').hidden=false;}
+function showMilestone(m){active=false;paused=false;$('game').hidden=false;$('card').hidden=true;$('pauseOverlay').hidden=true;$('bad').disabled=$('good').disabled=true;$('milestoneWord').textContent=['POW!','ZAP!','BOOM!','NICE!','WHAM!'][(Math.floor(m.total/10)-1)%5];$('milestoneNumber').textContent=m.total+' ratings!';$('milestoneMessage').textContent=m.message;$('milestone').hidden=false;$('continueMilestone').focus();}
+function continueMilestone(){if(!session?.pendingMilestone)return;unlockAudio();delete session.pendingMilestone;persist();$('milestone').hidden=true;if(session.rows.length>=session.order.length)summary();else newTrial();}
 
-let bank=[], pools=[], session=null, active=false, paused=false, startedAt=0, accumulated=0, raf=0, nextTimer=0, dx=0, pointer=null, generation=0, trace=null;
+let bank=[], pools=[], session=null, active=false, paused=false, startedAt=0, accumulated=0, raf=0, nextTimer=0, dx=0, pointer=null, generation=0, trace=null, currentWindow={start_s:0,duration_s:300};
 function uuid(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
 function shuffle(items){const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 // These are sampling strata, not expert labels or quality scores.
@@ -107,10 +110,15 @@ function diverseOrder(){
   for(const id of shuffle(bank.map(t=>t.trace_id))){if(picked.size>=ROUND)break;picked.add(id);}
   return shuffle([...picked]);
 }
+function makeWindows(n=ROUND){
+ const durations=[60,120,300];let lengths=[];for(let i=0;i<Math.floor(n/3);i++)lengths.push(...durations);lengths.push(...shuffle(durations).slice(0,n%3));
+ return shuffle(lengths).map(duration_s=>({duration_s,start_s:(300-duration_s)/2}));
+}
+function windowOf(s,i){return s.windows?.[i]||{start_s:0,duration_s:300};}
 function counts(rows){return {right:rows.filter(r=>r.outcome==='right').length,left:rows.filter(r=>r.outcome==='left').length,no_response:rows.filter(r=>r.outcome==='no_response').length};}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'4',timeout_ms:LIMIT};}
+function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'5',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
-function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms'];return [headers.join(','),...s.rows.map((r,i)=>[s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000].map(csvCell).join(','))].join('\r\n')+'\r\n';}
+function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id'];return [headers.join(','),...s.rows.map((r,i)=>[s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300'].map(csvCell).join(','))].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
 function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(session));localStorage.setItem(HISTORY,JSON.stringify(allSessions()));}catch(e){/* CSV remains available in memory. */}}
 function restore(){try{return JSON.parse(localStorage.getItem(STORAGE));}catch{return null;}}
@@ -122,27 +130,28 @@ function displayTime(ms){$('timer').textContent=((LIMIT-ms)/1000).toFixed(1)+'s'
 function position(ms){let height=$('lane').clientHeight;const y=(ms/LIMIT)*height;const angle=Math.max(-12,Math.min(12,dx/17));$('card').style.transform='translate3d(calc(-50% + '+dx+'px),'+y+'px,0) rotate('+angle+'deg)';$('card').style.borderColor=dx>25?'#56e3af':dx< -25?'#ff8e84':'';}
 function draw(t){const canvas=$('traceCanvas'),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=Math.min(window.devicePixelRatio||1,3);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
 const x0=2,x1=w-2,y0=3,y1=h-3,plotW=x1-x0,plotH=y1-y0;
-const x=s=>x0+s/300*plotW,y=v=>y1-(v-MIN)/(MAX-MIN)*plotH;
+const x=s=>x0+(s-currentWindow.start_s)/currentWindow.duration_s*plotW,y=v=>y1-(v-MIN)/(MAX-MIN)*plotH;
 ctx.save();ctx.beginPath();ctx.rect(x0,y0,plotW,plotH);ctx.clip();ctx.strokeStyle='#4de6a0';ctx.lineWidth=1.2;ctx.lineJoin='round';ctx.beginPath();
-for(let i=0;i<t.z.length;i++){const v=t.z[i];const xx=x(t.offset_s+i*t.sample_interval_s),yy=y(v);if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}
+let first=true;for(let i=0;i<t.z.length;i++){const time=t.offset_s+i*t.sample_interval_s;if(time<currentWindow.start_s)continue;if(time>=currentWindow.start_s+currentWindow.duration_s)break;const v=t.z[i],xx=x(time),yy=y(v);if(first){ctx.moveTo(xx,yy);first=false;}else ctx.lineTo(xx,yy);}
 ctx.stroke();ctx.restore();
 }
 function tick(now,g){if(!active||paused||g!==generation)return;const ms=elapsed(now);if(ms>=LIMIT){displayTime(LIMIT);position(LIMIT);finish('no_response','timeout',LIMIT);return;}displayTime(ms);position(ms);raf=requestAnimationFrame(n=>tick(n,g));}
 function newTrial(){clearTimeout(nextTimer);cancelAnimationFrame(raf);generation++;$('milestone').hidden=true;if(session.rows.length>=session.order.length){summary();return;}trace=bank.find(t=>t.trace_id===session.order[session.rows.length]);if(!trace){summary();return;}
+currentWindow=windowOf(session,session.rows.length);$('durationLabel').textContent=currentWindow.duration_s/60+' min';$('traceCanvas').setAttribute('aria-label','Processed fluorescence z score over '+currentWindow.duration_s/60+' minutes; fixed scale');
 active=true;paused=false;accumulated=0;dx=0;pointer=null;$('game').hidden=false;$('card').hidden=false;$('card').style.transition='none';$('pauseOverlay').hidden=true;$('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','Pause');$('lastResponse').className='response-flash';$('bad').disabled=$('good').disabled=false;updateStats();draw(trace);position(0);displayTime(0);startedAt=performance.now();$('announce').textContent='Trace ready';const g=generation;raf=requestAnimationFrame(n=>tick(n,g));if(document.hidden)setPaused(true);}
 function finish(outcome,input,ms=elapsed()){if(!active||paused)return;active=false;cancelAnimationFrame(raf);generation++;const row=rowFor(trace.trace_id,outcome,ms,input);row.rated_at_utc=new Date().toISOString();session.rows.push(row);persist();updateStats();
-const milestone=outcome==='no_response'?null:milestoneFor(lifetimeRatings());if(outcome!=='no_response')swipeFeedback();if(milestone)lastMilestone=milestone;$('announce').textContent=outcome==='right'?'Good trace recorded':outcome==='left'?'Bad trace recorded':'No response recorded';$('bad').disabled=$('good').disabled=true;
+const milestone=outcome==='no_response'?null:milestoneFor(lifetimeRatings());if(outcome!=='no_response')swipeFeedback(outcome);if(milestone){session.pendingMilestone=milestone;persist();}$('announce').textContent=outcome==='right'?'Good trace recorded':outcome==='left'?'Bad trace recorded':'No response recorded';$('bad').disabled=$('good').disabled=true;
 if(outcome!=='no_response'){$('lastResponse').className='response-flash '+outcome;$('card').style.transition='transform 150ms ease-out';dx=(outcome==='right'?1:-1)*($('lane').clientWidth+100);position(ms);}else $('card').hidden=true;
 const roundDone=session.rows.length>=session.order.length;
-nextTimer=setTimeout(()=>{if(roundDone){summary();return;}if(milestone){$('card').hidden=true;showMilestone(milestone);nextTimer=setTimeout(()=>newTrial(),1150);}else newTrial();},outcome==='no_response'?100:160);}
+nextTimer=setTimeout(()=>{if(milestone){showMilestone(milestone);return;}if(roundDone)summary();else newTrial();},outcome==='no_response'?100:160);}
 function respond(outcome,input){if(active&&!paused){const ms=elapsed();if(ms>=LIMIT)finish('no_response','timeout',LIMIT);else finish(outcome,input,ms);}}
 function setPaused(value){if(!active||paused===value)return;if(value){accumulated=elapsed();if(accumulated>=LIMIT){finish('no_response','timeout',LIMIT);return;}paused=true;cancelAnimationFrame(raf);pointer=null;dx=0;position(accumulated);}else{paused=false;startedAt=performance.now();let g=generation;raf=requestAnimationFrame(n=>tick(n,g));}$('pauseOverlay').hidden=!paused;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume':'Pause');$('bad').disabled=$('good').disabled=paused;}
-function summary(){clearTimeout(nextTimer);cancelAnimationFrame(raf);active=false;paused=false;generation++;session.completed=true;persist();$('milestone').hidden=true;show('summary');updateStats();$('summaryMilestone').hidden=!lastMilestone;if(lastMilestone)$('summaryMilestone').textContent=lastMilestone.total+' ratings! '+lastMilestone.message;const c=counts(session.rows),times=session.rows.filter(r=>r.outcome!=='no_response').map(r=>r.reaction_time_ms);$('summaryTitle').textContent=session.rows.length===session.order.length?'Round complete.':'Round ended.';$('summaryText').textContent=session.rows.length+' of '+session.order.length+' traces presented';$('sumRated').textContent=c.right+c.left;$('sumGood').textContent=c.right;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('summaryDownload').disabled=session.rows.length===0;}
-function start(){if(bank.length<ROUND)return;unlockAudio();lastMilestone=null;session={id:uuid(),participant:$('participant').value.trim(),order:diverseOrder(),rows:[],completed:false};persist();show('game');newTrial();}
+function summary(){clearTimeout(nextTimer);cancelAnimationFrame(raf);active=false;paused=false;generation++;session.completed=true;persist();$('milestone').hidden=true;show('summary');updateStats();const c=counts(session.rows),times=session.rows.filter(r=>r.outcome!=='no_response').map(r=>r.reaction_time_ms);$('summaryTitle').textContent=session.rows.length===session.order.length?'Round complete.':'Round ended.';$('summaryText').textContent=session.rows.length+' of '+session.order.length+' traces presented';$('sumRated').textContent=c.right+c.left;$('sumGood').textContent=c.right;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('summaryDownload').disabled=session.rows.length===0;}
+function start(){if(bank.length<ROUND)return;unlockAudio();session={id:uuid(),participant:$('participant').value.trim(),order:diverseOrder(),windows:makeWindows(),rows:[],completed:false};persist();show('game');newTrial();}
 function setup(){show('setup');$('download').hidden=!allSessions().some(s=>s.rows.length);$('participant').value=session?.participant||'';}
 function end(){if(active&&!paused){setPaused(true);}if(confirm('End this round? Completed responses will be kept. The current unfinished trace will not be recorded.'))summary();}
 syncFeedback();$('feedback').addEventListener('click',()=>{feedbackEnabled=!feedbackEnabled;try{localStorage.setItem(FEEDBACK_PREF,feedbackEnabled?'on':'off');}catch{}syncFeedback();if(feedbackEnabled)unlockAudio();});
-$('start').addEventListener('click',start);$('bad').addEventListener('click',()=>respond('left','button'));$('good').addEventListener('click',()=>respond('right','button'));$('pause').addEventListener('click',()=>setPaused(!paused));$('resume').addEventListener('click',()=>{unlockAudio();setPaused(false);});$('end').addEventListener('click',end);$('again').addEventListener('click',setup);$('download').addEventListener('click',()=>download(true));$('summaryDownload').addEventListener('click',()=>download(false));
+$('continueMilestone').addEventListener('click',continueMilestone);$('start').addEventListener('click',start);$('bad').addEventListener('click',()=>respond('left','button'));$('good').addEventListener('click',()=>respond('right','button'));$('pause').addEventListener('click',()=>setPaused(!paused));$('resume').addEventListener('click',()=>{unlockAudio();setPaused(false);});$('end').addEventListener('click',end);$('again').addEventListener('click',setup);$('download').addEventListener('click',()=>download(true));$('summaryDownload').addEventListener('click',()=>download(false));
 document.addEventListener('keydown',e=>{if(e.repeat||!active||paused||e.target.matches('input,textarea'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();respond(e.key==='ArrowRight'?'right':'left','keyboard');}});
 $('card').addEventListener('pointerdown',e=>{if(!active||paused||pointer!==null||e.button!==0)return;pointer={id:e.pointerId,x:e.clientX};$('card').setPointerCapture(e.pointerId);});
 $('card').addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId||!active||paused)return;dx=e.clientX-pointer.x;position(elapsed());});
@@ -163,7 +172,7 @@ async function loadBank(){
   }));
   return chunks.flat();
 }
-loadBank().then(data=>{if(!Array.isArray(data)||data.length!==562)throw Error('Incomplete trace bank');bank=data;pools=buildPools(bank);$('start').disabled=false;$('start').textContent='PLAY';$('loadStatus').textContent='20 traces · 3 seconds each';const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;if(saved.completed){summary();}else{show('game');newTrial();setPaused(true);}}}).catch(()=>{$('loadStatus').textContent='Reload to try again.';$('start').textContent='Unavailable';});
+loadBank().then(data=>{if(!Array.isArray(data)||data.length!==562)throw Error('Incomplete trace bank');bank=data;pools=buildPools(bank);$('start').disabled=false;$('start').textContent='PLAY';$('loadStatus').textContent='20 traces · 3 seconds each';const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;if(saved.completed){summary();}else if(saved.pendingMilestone){show('game');showMilestone(saved.pendingMilestone);updateStats();}else{show('game');newTrial();setPaused(true);}}}).catch(()=>{$('loadStatus').textContent='Reload to try again.';$('start').textContent='Unavailable';});
 
 </script>
 </body>
