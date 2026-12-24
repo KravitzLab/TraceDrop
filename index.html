@@ -18,12 +18,36 @@
 .header-actions{display:flex;align-items:center;gap:12px}.feedback-toggle{font-size:22px;font-weight:600;width:40px;text-align:center;color:var(--green)}.feedback-toggle[aria-pressed="false"]{color:#65737a;text-decoration:line-through}.milestone{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;background:#090d10f5;text-align:center;z-index:4;padding:25px;pointer-events:none}.milestone span{color:var(--green);font-size:40px;line-height:1.05;font-weight:850;letter-spacing:-.04em}.milestone strong{font-size:18px;line-height:1.45;font-weight:650;max-width:280px}.summary-milestone{color:var(--green);font-size:15px;line-height:1.4;margin:0 0 18px!important;font-weight:750}.milestone:not([hidden]){animation:milestone-in .18s ease-out}@keyframes milestone-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.milestone:not([hidden]){animation:none}}
 .pause-agreement {display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:0 14px}.pause-agreement strong{font-size:40px;line-height:1;letter-spacing:-.04em;color:var(--green)}.pause-agreement span{font-size:14px;font-weight:650}.pause-agreement small,.agreement-detail{font-size:12px;color:var(--muted);line-height:1.4}.agreement-detail{margin:0 0 4px;text-align:right}
 .header h1 .version{font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--muted);margin-left:5px;white-space:nowrap;vertical-align:1px}
+/* Compact, one-screen player stats */
+.summary{justify-content:flex-start;padding:18px 0 10px;gap:16px}
+.summary h2{font-size:21px;margin:0;line-height:1.15;letter-spacing:-.03em}
+.stats-head,.stats-breakdown{display:grid;text-align:center;align-items:center}
+.stats-head{grid-template-columns:1fr 1fr;gap:8px;padding:4px 0}
+.stats-head>div,.stats-breakdown>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.stats-head strong{font-size:34px;line-height:1.05;font-weight:780;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.stats-head span,.stats-breakdown span{font-size:12px;font-weight:650;color:#a7b3b9}
+.stats-breakdown{grid-template-columns:repeat(3,1fr);padding:12px 0;border-top:1px solid #242c31;border-bottom:1px solid #242c31}
+.stats-breakdown strong{font-size:23px;font-variant-numeric:tabular-nums;line-height:1}
+.agreement-panel{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:2px 0 6px}
+.agreement-ring{--agreement:0%;width:126px;height:126px;border-radius:50%;background:conic-gradient(var(--green) 0 var(--agreement),#29343a var(--agreement) 100%);position:relative;display:grid;place-items:center;flex:none}
+.agreement-ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--bg)}
+.agreement-ring strong,.pause-agreement .agreement-ring strong{position:relative;font-size:34px;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--white)}
+.agreement-label{margin-top:3px;font-size:14px;font-weight:680}
+.agreement-detail,.agreement-criteria{margin:0!important;text-align:center;color:var(--muted);font-size:12px;line-height:1.25}
+.agreement-criteria{font-size:11px}
+.stats-actions{display:flex;justify-content:space-between;gap:10px;margin-top:-8px}
+.stats-actions button{font-size:13px;color:#a7b3b9;min-height:42px}
+.player-options{color:var(--muted);font-size:12px;text-align:center;margin-top:-10px}
+.player-options summary{cursor:pointer;min-height:34px;padding:8px}
+.player-options input{margin:0;min-height:40px}
+.pause-agreement{gap:7px}
+@media(max-height:570px){.summary{gap:10px;padding-top:12px}.agreement-ring{width:106px;height:106px}.agreement-ring strong,.pause-agreement .agreement-ring strong{font-size:29px}.stats-head strong{font-size:28px}.stats-breakdown{padding:9px 0}.stats-actions{margin-top:-5px}}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACEDROP <span class="version">v0.13.0</span></h1>
+<h1>TRACEDROP <span class="version">v0.14.0</span></h1>
 <div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button></div>
 </header>
 
@@ -48,7 +72,7 @@
 </article>
 </div>
 <div id="milestone" class="milestone" role="status" aria-live="polite" hidden><span id="milestoneNumber"></span><strong id="milestoneMessage"></strong></div>
-<div id="pauseOverlay" class="pause-overlay" hidden><h2>Paused</h2><div class="pause-agreement"><strong id="pauseAgreement">—</strong><span>FPViz agreement</span><small id="pauseAgreementDetail"></small></div><button id="resume" class="primary">RESUME</button></div>
+<div id="pauseOverlay" class="pause-overlay" hidden><h2>Paused</h2><div class="pause-agreement"><div id="pauseRing" class="agreement-ring"><strong id="pauseAgreement">—</strong></div><span>FPViz agreement</span><small id="pauseAgreementDetail"></small></div><button id="resume" class="primary">RESUME</button></div>
 </div>
 <div class="actions">
 <button id="bad" class="choice bad-choice"><span aria-hidden="true">←</span> BAD</button>
@@ -59,20 +83,18 @@
 </section>
 
 <section id="summary" class="summary" hidden>
-<h2>Player stats</h2>
-<p id="summaryText" class="muted"></p>
-<div class="summary-score"><strong id="sumRated">0</strong><span>total rated</span></div>
-<div class="summary-list">
-<div><span>Bad</span><strong id="sumBad" class="bad">0</strong></div>
-<div><span>Good</span><strong id="sumGood" class="good">0</strong></div>
-<div><span>Missed</span><strong id="sumMissed">0</strong></div>
-<div><span>Mean decision time</span><strong id="sumRt">—</strong></div>
-<div><span>FPViz agreement</span><strong id="fpAgreement">—</strong></div><p id="fpAgreementDetail" class="agreement-detail"></p></div>
+<h2>Stats</h2>
+<div class="stats-head"><div><strong id="sumRated">0</strong><span>Rated</span></div><div><strong id="sumRt">—</strong><span>Avg. decision</span></div></div>
+<div class="stats-breakdown"><div><strong id="sumGood" class="good">0</strong><span>Good</span></div><div><strong id="sumBad" class="bad">0</strong><span>Bad</span></div><div><strong id="sumMissed">0</strong><span>Missed</span></div></div>
+<div class="agreement-panel">
+<div id="fpRing" class="agreement-ring"><strong id="fpAgreement">—</strong></div>
+<strong class="agreement-label">FPViz agreement</strong>
+<p id="fpAgreementDetail" class="agreement-detail"></p>
+<p class="agreement-criteria">80+ good · &lt;60 bad</p>
+</div>
 <button id="again" class="primary">RESUME</button>
-<input id="participant" maxlength="80" placeholder="Participant ID (optional)" autocomplete="off" aria-label="Participant ID (optional)">
-<button id="summaryDownload" class="text-button export">Download CSV</button>
-<button id="resetStats" class="text-button" style="color:var(--muted)">Reset player stats</button>
-<p class="smalltext">Human ratings, not validated scores.</p>
+<div class="stats-actions"><button id="summaryDownload" class="text-button">Download CSV</button><button id="resetStats" class="text-button">Reset stats</button></div>
+<details class="player-options"><summary>Participant ID (optional)</summary><input id="participant" maxlength="80" placeholder="Participant ID" autocomplete="off" aria-label="Participant ID (optional)"></details>
 </section>
 </main>
 <script>
@@ -124,8 +146,8 @@ function counts(rows){return {right:rows.filter(r=>r.outcome==='right').length,l
 function fpScore(row){const duration=row.snippet_duration_s??300,start=row.snippet_start_s??0;if(start!==(300-duration)/2||![60,120,300].includes(duration))return {score:null,status:'unavailable'};const item=fpScores?.[row.trace_id];if(!item||!Object.hasOwn(item,String(duration)))return {score:null,status:'unavailable'};const score=item[duration];return Number.isFinite(score)?{score,status:score>=FPVIZ_THRESHOLD?'good':score<FPVIZ_BAD_BELOW?'bad':'maybe'}:{score:null,status:'unscored'};}
 function fpAgreement(row,fp=fpScore(row)){if(!['good','bad'].includes(fp.status)||!['left','right'].includes(row.outcome))return null;return (row.outcome==='right')===(fp.status==='good');}
 function agreementStats(rows){let rated=0,compared=0,matched=0,maybe=0,unscored=0,unavailable=0;for(const row of rows){if(!['left','right'].includes(row.outcome))continue;rated++;const fp=fpScore(row),agree=fpAgreement(row,fp);if(agree===null){if(fp.status==='maybe')maybe++;else if(fp.status==='unscored')unscored++;else unavailable++;continue;}compared++;if(agree)matched++;}return {rated,compared,matched,maybe,unscored,unavailable,percent:compared?Math.round(100*matched/compared):null};}
-function renderAgreement(rows=playerRows()){const a=agreementStats(rows),value=a.percent===null?'—':a.percent+'%',detail=fpScores?(a.compared?a.matched+'/'+a.compared+' decisive ratings agree':'No decisive ratings yet')+' · ≥80 good, <60 bad'+(a.maybe?' · '+a.maybe+' maybe':'')+(a.unscored?' · '+a.unscored+' unscored':'')+(a.unavailable?' · '+a.unavailable+' unavailable':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpAgreementDetail','pauseAgreementDetail'])$(id).textContent=detail;}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'13',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
+function renderAgreement(rows=playerRows()){const a=agreementStats(rows),value=a.percent===null?'—':a.percent+'%',excluded=a.rated-a.compared,detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(excluded?' · '+excluded+' excluded':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥80 good; <60 bad; '+a.maybe+' maybe, '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
+function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'14',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id','fpviz_score','fpviz_prediction','fpviz_agrees','fpviz_good_at_least','fpviz_bad_below','fpviz_engine_commit'];return [headers.join(','),...s.rows.map((r,i)=>{const fp=fpScore(r),agree=fpAgreement(r,fp);return [s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300',fp.score??'',fp.status,agree===null?'':agree?'yes':'no',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_BAD_BELOW:'',fpScores?FPVIZ_COMMIT:''].map(csvCell).join(',')})].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
@@ -167,7 +189,7 @@ function setPaused(value){
    else if(session.pendingMilestone)showMilestone(session.pendingMilestone);else newTrial();
  }
 }
-function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.filter(r=>r.outcome!=='no_response').map(r=>Number(r.reaction_time_ms)).filter(Number.isFinite);$('summaryText').textContent=rows.length+' traces presented';$('sumRated').textContent=c.right+c.left;$('sumGood').textContent=c.right;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('resetStats').disabled=!rows.length;renderAgreement(rows);}
+function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.filter(r=>r.outcome!=='no_response').map(r=>Number(r.reaction_time_ms)).filter(Number.isFinite);$('sumRated').textContent=c.right+c.left;$('sumGood').textContent=c.right;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('resetStats').disabled=!rows.length;renderAgreement(rows);}
 function openStats(){setPaused(true);show('summary');renderPlayerStats();$('participant').value=session.participant||'';updateStats();}
 function resumeStats(){unlockAudio();const participant=$('participant').value.trim();if(participant!==session.participant){session.completed=true;delete session.pendingMilestone;persist();start(participant);return;}show('game');setPaused(false);}
 function start(participant=session?.participant||''){if(bank.length<BLOCK)return;session={id:uuid(),participant,order:[],windows:[],rows:[],completed:false};persist();show('game');newTrial();}
