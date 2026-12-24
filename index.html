@@ -101,18 +101,25 @@
 @media(max-height:650px){.summary{gap:5px;padding-top:5px}.stats-head strong{font-size:25px}.stats-breakdown{padding:5px 0}.agreement-panel{gap:12px;padding:3px 0}.agreement-panel .agreement-ring{width:74px;height:74px}.agreement-panel .agreement-ring strong{font-size:23px}.leaderboard li{min-height:25px}.leaderboard{padding-top:6px}.stats-actions button{min-height:40px}.share-control{min-height:40px}}
 @media(max-height:550px){.summary{gap:3px}.stats-head strong{font-size:23px}.stats-head{padding:0}.stats-breakdown strong{font-size:18px}.agreement-panel .agreement-ring{width:64px;height:64px}.agreement-panel .agreement-ring strong{font-size:21px}.leaderboard li{min-height:22px}.stats-actions button,.share-control{min-height:37px}#again{min-height:42px}}
 .go-button{font-size:25px;letter-spacing:.14em;min-height:66px}
+.game-title{font-size:clamp(34px,10.5vw,48px);font-weight:900;letter-spacing:.045em;line-height:1;margin:0 0 14px}
+.game-title span{color:var(--green)}
+.start-art{height:clamp(124px,25dvh,194px);margin:0 0 23px;position:relative;background:radial-gradient(ellipse at 50% 48%,#4de6a00b,transparent 70%)}
+.start-art canvas{display:block;width:100%;height:100%}
+.start-content .rule-row{margin:0 0 16px;font-size:15px}
+@media(max-height:540px){.game-title{font-size:34px;margin-bottom:8px}.start-art{height:108px;margin-bottom:12px}.setup{min-height:0}}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACEDROP <span class="version">v0.20.0</span></h1>
+<h1>TRACEDROP <span class="version">v0.21.0</span></h1>
 <div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button></div>
 </header>
 
 <section id="setup" class="setup">
 <div class="start-content">
-<h2>Rate the trace.</h2>
+<h2 class="game-title">TRACE<span>DROP</span></h2>
+<div class="start-art" aria-hidden="true"><canvas id="titleArt"></canvas></div>
 <div class="rule-row"><span class="bad">← Bad</span><span class="muted">↓ Skip</span><span class="good">Good →</span></div>
 <button id="go" class="primary go-button" disabled>GO</button>
 <p id="loadStatus" class="smalltext" role="status">Loading traces…</p>
@@ -228,7 +235,7 @@ function fpScore(row){const duration=row.snippet_duration_s??300,start=row.snipp
 function fpAgreement(row,fp=fpScore(row)){if(!['good','bad'].includes(fp.status)||!['left','right'].includes(row.outcome))return null;return (row.outcome==='right')===(fp.status==='good');}
 function agreementStats(rows){let rated=0,compared=0,matched=0,unscored=0,unavailable=0;for(const row of rows){if(!['left','right'].includes(row.outcome))continue;rated++;const fp=fpScore(row),agree=fpAgreement(row,fp);if(agree===null){if(fp.status==='unscored')unscored++;else unavailable++;continue;}compared++;if(agree)matched++;}return {rated,compared,matched,unscored,unavailable,percent:compared?Math.round(100*matched/compared):null};}
 function renderAgreement(rows=playerRows()){const a=agreementStats(rows),value=a.percent===null?'—':a.percent+'%',detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(a.unscored?' · '+a.unscored+' unscored':'')+(a.unavailable?' · '+a.unavailable+' unavailable':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥70 good; <70 bad; '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'20',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
+function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'21',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id','fpviz_score','fpviz_prediction','fpviz_agrees','fpviz_good_at_least','fpviz_bad_below','fpviz_engine_commit'];return [headers.join(','),...s.rows.map((r,i)=>{const fp=fpScore(r),agree=fpAgreement(r,fp);return [s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300',fp.score??'',fp.status,agree===null?'':agree?'yes':'no',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_COMMIT:''].map(csvCell).join(',')})].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
@@ -240,6 +247,20 @@ function updateStats(){$('summaryDownload').disabled=!allSessions().some(s=>s.ro
 function elapsed(now=performance.now()){return Math.min(LIMIT,accumulated+(paused?0:now-startedAt));}
 function displayTime(ms){$('timer').textContent=((LIMIT-ms)/1000).toFixed(1)+'s';$('timerBar').style.transform='scaleX('+Math.max(0,1-ms/LIMIT)+')';}
 function position(ms){let height=$('lane').clientHeight;const y=(ms/LIMIT)*height;const angle=Math.max(-12,Math.min(12,dx/17));$('card').style.transform='translate3d(calc(-50% + '+dx+'px),'+y+'px,0) rotate('+angle+'deg)';$('card').style.borderColor=dx>25?'#56e3af':dx< -25?'#ff8e84':'';}
+function drawTitleArt(){
+ const canvas=$('titleArt'),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h||!bank.length)return;
+ const dpr=Math.min(window.devicePixelRatio||1,3);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ // Three actual processed snippets form a falling waveform motif. No axes or quality labels.
+ const layers=[{id:'FP0301',y:.22,left:.07,width:.85,alpha:.28,line:1.05},{id:'FP0315',y:.50,left:.025,width:.95,alpha:.98,line:1.6},{id:'FP0331',y:.79,left:.18,width:.74,alpha:.45,line:1.15}];
+ for(const {id,y,left,width,alpha,line} of layers){
+   const t=bank.find(r=>r.trace_id===id);if(!t)continue;
+   const from=Math.floor(t.z.length*.4),to=Math.floor(t.z.length*.6),count=to-from;
+   ctx.save();ctx.strokeStyle='rgba(77,230,160,'+alpha+')';ctx.lineWidth=line;ctx.lineJoin='round';ctx.lineCap='round';
+   ctx.shadowBlur=alpha>.8?10:3;ctx.shadowColor='rgba(77,230,160,'+alpha*.65+')';
+   ctx.beginPath();for(let i=from;i<to;i++){const x=w*(left+width*(i-from)/Math.max(1,count-1)),v=Math.max(-4,Math.min(8,t.z[i])),yy=h*y-v*h*.033;if(i===from)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);}ctx.stroke();ctx.restore();
+ }
+}
 function draw(t){const canvas=$('traceCanvas'),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=Math.min(window.devicePixelRatio||1,3);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
 const widthFraction=({60:.70,120:.85,300:1})[currentWindow.duration_s]||1;
 const plotW=(w-4)*widthFraction,x0=(w-plotW)/2,x1=x0+plotW,y0=3,y1=h-3,plotH=y1-y0;
@@ -288,6 +309,7 @@ $('card').addEventListener('pointerup',e=>{if(!pointer||pointer.id!==e.pointerId
 $('card').addEventListener('pointercancel',()=>{pointer=null;dx=0;if(active)position(elapsed());});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('game').hidden&&session)setPaused(true);});
 new ResizeObserver(()=>{if(trace&&active&&!$('game').hidden){draw(trace);position(elapsed());}}).observe($('lane'));
+new ResizeObserver(drawTitleArt).observe($('titleArt'));
 async function loadBank(){
   const paths=Array.from({length:15},(_,i)=>'data/bank-'+String(i).padStart(2,'0')+'.json.gz');
   const chunks=await Promise.all(paths.map(async path=>{
@@ -302,7 +324,7 @@ async function loadBank(){
   return chunks.flat();
 }
 async function loadFPVizScores(){try{const response=await fetch('data/fpviz-scores.json');if(!response.ok)throw Error('unavailable');const data=await response.json();if(data.engine_commit!==FPVIZ_COMMIT||Object.keys(data.scores).length!==562)throw Error('invalid');return data.scores;}catch{return null;}}
-Promise.all([loadBank(),loadFPVizScores()]).then(([data,scores])=>{fpScores=scores;if(!Array.isArray(data)||data.length!==562)throw Error('Incomplete trace bank');bank=data;pools=buildPools(bank);$('go').disabled=false;$('loadStatus').hidden=true;}).catch(()=>{$('loadStatus').textContent='Unable to load traces. Refresh to try again.';});
+Promise.all([loadBank(),loadFPVizScores()]).then(([data,scores])=>{fpScores=scores;if(!Array.isArray(data)||data.length!==562)throw Error('Incomplete trace bank');bank=data;pools=buildPools(bank);drawTitleArt();$('go').disabled=false;$('loadStatus').hidden=true;}).catch(()=>{$('loadStatus').textContent='Unable to load traces. Refresh to try again.';});
 
 </script>
 </body>
