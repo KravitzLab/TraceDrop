@@ -109,9 +109,9 @@
 @media(max-height:540px){.game-title{font-size:34px;margin-bottom:8px}.start-art{height:108px;margin-bottom:12px}.setup{min-height:0}}
 .start-art{--fall-distance:clamp(124px,25dvh,194px);height:var(--fall-distance);overflow:hidden;isolation:isolate}
 .start-art .title-wave{position:absolute;top:0;height:60px;display:block;animation:title-fall 3.45s linear infinite;will-change:transform,opacity;pointer-events:none}
-.start-art .wave-back{width:73%;left:13.5%;--wave-opacity:.5;animation-delay:-2.3s}
+.start-art .wave-back{width:85%;left:7.5%;--wave-opacity:.5;animation-delay:-2.3s}
 .start-art .wave-main{width:85%;left:7.5%;--wave-opacity:1;animation-delay:-1.15s}
-.start-art .wave-front{width:96%;left:2%;--wave-opacity:.75;animation-delay:0s}
+.start-art .wave-front{width:85%;left:7.5%;--wave-opacity:.75;animation-delay:0s}
 @keyframes title-fall{0%{transform:translateY(-60px);opacity:0}17%{opacity:var(--wave-opacity)}83%{opacity:var(--wave-opacity)}100%{transform:translateY(var(--fall-distance));opacity:0}}
 @media(max-height:540px){.start-art{--fall-distance:108px}.start-art .title-wave{height:49px}}
 @media(prefers-reduced-motion:reduce){.start-art .title-wave{animation:none;transform:none;will-change:auto;opacity:var(--wave-opacity)}.start-art .wave-back{top:1%}.start-art .wave-main{top:33%}.start-art .wave-front{top:64%}}
@@ -121,7 +121,7 @@
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACEDROP <span class="version">v0.23.0</span></h1>
+<h1>TRACEDROP <span class="version">v0.24.0</span></h1>
 <div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button></div>
 </header>
 
@@ -213,13 +213,14 @@ function resetPlayerStats(){if(!session||!confirm('Reset this player’s totals 
 function showMilestone(m){active=false;paused=false;$('game').hidden=false;$('card').hidden=true;$('pauseOverlay').hidden=true;$('bad').disabled=$('good').disabled=true;$('milestoneNumber').textContent=m.total+' ratings!';$('milestoneMessage').textContent=m.message;$('milestone').hidden=false;milestoneChime();clearTimeout(nextTimer);nextTimer=setTimeout(continueMilestone,3000);}
 function continueMilestone(){if(!session?.pendingMilestone)return;delete session.pendingMilestone;persist();$('milestone').hidden=true;newTrial();}
 
-let bank=[], pools=[], fpScores=null, session=null, active=false, paused=false, startedAt=0, accumulated=0, raf=0, nextTimer=0, dx=0, pointer=null, generation=0, trace=null, currentWindow={start_s:0,duration_s:300};
+let bank=[], pools=[], fpScores=null, session=null, active=false, paused=false, startedAt=0, accumulated=0, raf=0, nextTimer=0, dx=0, pointer=null, generation=0, trace=null, currentWindow={start_s:90,duration_s:120};
 function uuid(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
 function shuffle(items){const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 // These are sampling strata, not expert labels or quality scores.
 function buildPools(traces){
   const features=traces.map(t=>{
-    const z=t.z,n=z.length,mean=z.reduce((a,b)=>a+b,0)/n,k=Math.max(1,Math.floor(n/5));
+    const first=Math.max(0,Math.ceil((90-t.offset_s)/t.sample_interval_s)),stop=Math.min(t.z.length,Math.ceil((210-t.offset_s)/t.sample_interval_s));
+    const z=t.z.slice(first,stop),n=z.length,mean=z.reduce((a,b)=>a+b,0)/n,k=Math.max(1,Math.floor(n/5));
     let variance=0,third=0,diff=0,start=0,end=0,neg=0,clip=0;
     for(let i=0;i<n;i++){const d=z[i]-mean;variance+=d*d;third+=d*d*d;if(i)diff+=(z[i]-z[i-1])**2;if(i<k)start+=z[i];if(i>=n-k)end+=z[i];if(z[i]< -2)neg++;if(z[i]<MIN||z[i]>MAX)clip++;}
     const sd=Math.sqrt(variance/n)||1e-8,skew=third/n/sd**3,rough=Math.sqrt(diff/Math.max(1,n-1))/sd,drift=Math.abs(end-start)/k/sd;
@@ -233,10 +234,7 @@ function diverseOrder(excluded=[]){
   for(const id of shuffle(bank.map(t=>t.trace_id))){if(picked.size>=BLOCK)break;if(!recent.has(id))picked.add(id);}
   return shuffle([...picked]);
 }
-function makeWindows(n=BLOCK){
- const durations=[60,120,300];let lengths=[];for(let i=0;i<Math.floor(n/3);i++)lengths.push(...durations);lengths.push(...shuffle(durations).slice(0,n%3));
- return shuffle(lengths).map(duration_s=>({duration_s,start_s:(300-duration_s)/2}));
-}
+function makeWindows(n=BLOCK){return Array.from({length:n},()=>({start_s:90,duration_s:120}));}
 function windowOf(s,i){return s.windows?.[i]||{start_s:0,duration_s:300};}
 function ensureNextTrace(){if(session.rows.length<session.order.length)return;const next=diverseOrder(session.order.slice(-BLOCK));session.windows=Array.from({length:session.order.length},(_,i)=>windowOf(session,i));session.order.push(...next);session.windows.push(...makeWindows(next.length));persist();}
 function counts(rows){return {right:rows.filter(r=>r.outcome==='right').length,left:rows.filter(r=>r.outcome==='left').length,no_response:rows.filter(r=>r.outcome==='no_response').length};}
@@ -244,7 +242,7 @@ function fpScore(row){const duration=row.snippet_duration_s??300,start=row.snipp
 function fpAgreement(row,fp=fpScore(row)){if(!['good','bad'].includes(fp.status)||!['left','right'].includes(row.outcome))return null;return (row.outcome==='right')===(fp.status==='good');}
 function agreementStats(rows){let rated=0,compared=0,matched=0,unscored=0,unavailable=0;for(const row of rows){if(!['left','right'].includes(row.outcome))continue;rated++;const fp=fpScore(row),agree=fpAgreement(row,fp);if(agree===null){if(fp.status==='unscored')unscored++;else unavailable++;continue;}compared++;if(agree)matched++;}return {rated,compared,matched,unscored,unavailable,percent:compared?Math.round(100*matched/compared):null};}
 function renderAgreement(rows=playerRows()){const a=agreementStats(rows),value=a.percent===null?'—':a.percent+'%',detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(a.unscored?' · '+a.unscored+' unscored':'')+(a.unavailable?' · '+a.unavailable+' unavailable':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥70 good; <70 bad; '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'23',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
+function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'24',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id','fpviz_score','fpviz_prediction','fpviz_agrees','fpviz_good_at_least','fpviz_bad_below','fpviz_engine_commit'];return [headers.join(','),...s.rows.map((r,i)=>{const fp=fpScore(r),agree=fpAgreement(r,fp);return [s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300',fp.score??'',fp.status,agree===null?'':agree?'yes':'no',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_COMMIT:''].map(csvCell).join(',')})].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
@@ -256,8 +254,8 @@ function updateStats(){$('summaryDownload').disabled=!allSessions().some(s=>s.ro
 function elapsed(now=performance.now()){return Math.min(LIMIT,accumulated+(paused?0:now-startedAt));}
 function displayTime(ms){$('timer').textContent=((LIMIT-ms)/1000).toFixed(1)+'s';$('timerBar').style.transform='scaleX('+Math.max(0,1-ms/LIMIT)+')';}
 function position(ms){let height=$('lane').clientHeight;const y=(ms/LIMIT)*height;const angle=Math.max(-12,Math.min(12,dx/17));$('card').style.transform='translate3d(calc(-50% + '+dx+'px),'+y+'px,0) rotate('+angle+'deg)';$('card').style.borderColor=dx>25?'#56e3af':dx< -25?'#ff8e84':'';}
-// Fifteen real windows, one per source recording, scoring 96–100 in FPViz.
-const TITLE_WINDOWS=[["FP0515",60],["FP0517",120],["FP0459",300],["FP0413",60],["FP0504",120],["FP0477",300],["FP0529",60],["FP0539",120],["FP0442",300],["FP0533",60],["FP0449",120],["FP0528",300],["FP0259",60],["FP0394",120],["FP0554",300]], titleIndices=[0,1,2];
+// Fifteen real two-minute windows, one per source recording, scoring 95–100 in FPViz.
+const TITLE_WINDOWS=[["FP0515",120],["FP0517",120],["FP0504",120],["FP0539",120],["FP0477",120],["FP0529",120],["FP0449",120],["FP0394",120],["FP0413",120],["FP0525",120],["FP0495",120],["FP0479",120],["FP0497",120],["FP0387",120],["FP0438",120]], titleIndices=[0,1,2];
 function drawTitleWave(index){
  if(!bank.length)return;const [id,duration]=TITLE_WINDOWS[titleIndices[index]];
  const canvas=$('titleWave'+index),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
@@ -307,7 +305,7 @@ function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.f
 function openStats(){setPaused(true);show('summary');renderPlayerStats();$('participant').value=session.participant||'';updateStats();}
 function resumeStats(){unlockAudio();const participant=$('participant').value.trim();if(participant!==session.participant){session.completed=true;delete session.pendingMilestone;persist();start(participant);return;}show('game');setPaused(false);}
 function start(participant=session?.participant||''){if(bank.length<BLOCK)return;session={id:uuid(),participant,order:[],windows:[],rows:[],completed:false};persist();show('game');newTrial();}
-function launchGame(){if(bank.length!==562||$('setup').hidden)return;unlockAudio();const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;delete session.pendingMilestone;if(!session.completed){persist();show('game');newTrial();return;}persist();}start();}
+function launchGame(){if(bank.length!==562||$('setup').hidden)return;unlockAudio();const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;delete session.pendingMilestone;if(!session.completed){session.windows=Array.from({length:session.order.length},(_,i)=>i<session.rows.length?windowOf(session,i):{start_s:90,duration_s:120});persist();show('game');newTrial();return;}persist();}start();}
 $('go').addEventListener('click',launchGame);
 syncFeedback();$('feedback').addEventListener('click',()=>{feedbackEnabled=!feedbackEnabled;try{localStorage.setItem(FEEDBACK_PREF,feedbackEnabled?'on':'off');}catch{}syncFeedback();if(feedbackEnabled)unlockAudio();});
 $('bad').addEventListener('click',()=>respond('left','button'));$('good').addEventListener('click',()=>respond('right','button'));$('pause').addEventListener('click',()=>{if(paused)unlockAudio();setPaused(!paused);});$('resume').addEventListener('click',()=>{unlockAudio();setPaused(false);});$('stats').addEventListener('click',openStats);$('again').addEventListener('click',resumeStats);$('summaryDownload').addEventListener('click',()=>download(true));$('resetStats').addEventListener('click',resetPlayerStats);$('shareStats').addEventListener('click',()=>{if(sharePreviewEnabled())setSharePreview(false);else $('shareDialog').showModal();});$('shareConfirm').addEventListener('click',()=>{$('shareDialog').close();setSharePreview(true);});$('shareCancel').addEventListener('click',()=>$('shareDialog').close());let playerDraft='';$('playerId').addEventListener('click',()=>{playerDraft=$('participant').value;$('playerDialog').showModal();});$('playerIdDone').addEventListener('click',()=>$('playerDialog').close());function cancelPlayerId(){$('participant').value=playerDraft;$('playerDialog').close();}$('playerIdCancel').addEventListener('click',cancelPlayerId);$('playerDialog').addEventListener('cancel',()=>{$('participant').value=playerDraft;});
