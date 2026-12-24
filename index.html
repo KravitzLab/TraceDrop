@@ -65,12 +65,47 @@
 #shareDialog p{color:#a7b3b9;font-size:14px;line-height:1.5;margin:0 0 16px}
 #shareDialog .share-note{font-size:12px;color:var(--muted)}
 #shareCancel{width:100%;margin-top:7px}
+/* Single-screen portrait stats */
+.summary{padding:8px 0 4px;gap:8px;justify-content:flex-start}
+.stats-head{padding:3px 0;gap:6px}
+.stats-head strong{font-size:27px}
+.stats-head>div,.stats-breakdown>div{gap:2px}
+.stats-head span,.stats-breakdown span{font-size:11px}
+.stats-breakdown{padding:7px 0}
+.stats-breakdown strong{font-size:20px}
+.agreement-panel{flex-direction:row;justify-content:center;gap:16px;padding:5px 0}
+.agreement-panel .agreement-ring{width:82px;height:82px}
+.agreement-panel .agreement-ring::before{inset:7px}
+.agreement-panel .agreement-ring strong{font-size:25px}
+.agreement-copy{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-width:0}
+.agreement-copy .agreement-label{margin:0;font-size:14px}
+.agreement-copy .agreement-detail,.agreement-copy .agreement-criteria{text-align:left;font-size:11px}
+.stats-actions{margin:0;gap:8px;justify-content:space-between;border-top:1px solid #242c31;border-bottom:1px solid #242c31}
+.stats-actions button{min-height:42px;padding:3px 8px;font-size:13px}
+.share-preview{border:0;margin:0;padding:0}
+.share-control{min-height:44px}
+.share-copy{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.share-copy small{font-size:10px;font-weight:500;color:var(--muted)}
+.leaderboard{padding-top:8px}
+.leaderboard-heading h3{font-size:15px}
+.leaderboard ol{margin-top:4px}
+.leaderboard li{min-height:27px;font-size:12px}
+#leaderPosition{padding-top:3px}
+#again{min-height:46px}
+#playerDialog{width:min(90vw,380px);padding:24px;border:1px solid #39454b;border-radius:8px;color:var(--white);background:var(--bg);text-align:left}
+#playerDialog::backdrop{background:#000a}
+#playerDialog h3{font-size:20px;margin:0 0 8px}
+#playerDialog input{margin:0 0 10px;min-height:44px}
+#playerDialog .share-note{margin:0 0 14px}
+#playerIdCancel{width:100%}
+@media(max-height:650px){.summary{gap:5px;padding-top:5px}.stats-head strong{font-size:25px}.stats-breakdown{padding:5px 0}.agreement-panel{gap:12px;padding:3px 0}.agreement-panel .agreement-ring{width:74px;height:74px}.agreement-panel .agreement-ring strong{font-size:23px}.leaderboard li{min-height:25px}.leaderboard{padding-top:6px}.stats-actions button{min-height:40px}.share-control{min-height:40px}}
+@media(max-height:550px){.summary{gap:3px}.stats-head strong{font-size:23px}.stats-head{padding:0}.stats-breakdown strong{font-size:18px}.agreement-panel .agreement-ring{width:64px;height:64px}.agreement-panel .agreement-ring strong{font-size:21px}.leaderboard li{min-height:22px}.stats-actions button,.share-control{min-height:37px}#again{min-height:42px}}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACEDROP <span class="version">v0.15.0</span></h1>
+<h1>TRACEDROP <span class="version">v0.16.0</span></h1>
 <div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button></div>
 </header>
 
@@ -106,20 +141,18 @@
 </section>
 
 <section id="summary" class="summary" hidden>
-<h2>Stats</h2>
+<h2 class="sr-only">Stats</h2>
 <div class="stats-head"><div><strong id="sumRated">0</strong><span>Rated</span></div><div><strong id="sumRt">—</strong><span>Avg. decision</span></div></div>
 <div class="stats-breakdown"><div><strong id="sumGood" class="good">0</strong><span>Good</span></div><div><strong id="sumBad" class="bad">0</strong><span>Bad</span></div><div><strong id="sumMissed">0</strong><span>Missed</span></div></div>
 <div class="agreement-panel">
 <div id="fpRing" class="agreement-ring"><strong id="fpAgreement">—</strong></div>
-<strong class="agreement-label">FPViz agreement</strong>
+<div class="agreement-copy"><strong class="agreement-label">FPViz agreement</strong>
 <p id="fpAgreementDetail" class="agreement-detail"></p>
-<p class="agreement-criteria">80+ good · &lt;60 bad</p>
+<p class="agreement-criteria">80+ good · &lt;60 bad</p></div>
 </div>
-<button id="again" class="primary">RESUME</button>
-<div class="stats-actions"><button id="summaryDownload" class="text-button">Download CSV</button><button id="resetStats" class="text-button">Reset stats</button></div>
+<div class="stats-actions"><button id="summaryDownload" class="text-button">CSV</button><button id="resetStats" class="text-button">Reset stats</button><button id="playerId" class="text-button">Player ID</button></div>
 <div class="share-preview">
-<button id="shareStats" class="share-control" aria-pressed="false"><span>Share stats</span><span class="share-state"><span id="shareStatus">Off</span><span class="share-switch" aria-hidden="true"></span></span></button>
-<p class="share-note">Preview only · no data sent</p>
+<button id="shareStats" class="share-control" aria-pressed="false"><span class="share-copy"><span>Share stats</span><small>Demo only · no data sent</small></span><span class="share-state"><span id="shareStatus">Off</span><span class="share-switch" aria-hidden="true"></span></span></button>
 </div>
 <div class="leaderboard">
 <div class="leaderboard-heading"><h3>Top 5</h3><span>Traces rated · Demo</span></div>
@@ -137,7 +170,8 @@
 <button id="shareConfirm" class="primary">OPT IN (PREVIEW)</button>
 <button id="shareCancel" class="text-button">Not now</button>
 </dialog>
-<details class="player-options"><summary>Participant ID (optional)</summary><input id="participant" maxlength="80" placeholder="Participant ID" autocomplete="off" aria-label="Participant ID (optional)"></details>
+<dialog id="playerDialog" aria-labelledby="playerTitle"><h3 id="playerTitle">Player ID (optional)</h3><input id="participant" maxlength="80" placeholder="Participant ID" autocomplete="off" aria-label="Participant ID (optional)"><p class="share-note">Changes apply when you resume.</p><button id="playerIdDone" class="primary">DONE</button><button id="playerIdCancel" class="text-button">Cancel</button></dialog>
+<button id="again" class="primary">RESUME</button>
 </section>
 </main>
 <script>
@@ -193,7 +227,7 @@ function fpScore(row){const duration=row.snippet_duration_s??300,start=row.snipp
 function fpAgreement(row,fp=fpScore(row)){if(!['good','bad'].includes(fp.status)||!['left','right'].includes(row.outcome))return null;return (row.outcome==='right')===(fp.status==='good');}
 function agreementStats(rows){let rated=0,compared=0,matched=0,maybe=0,unscored=0,unavailable=0;for(const row of rows){if(!['left','right'].includes(row.outcome))continue;rated++;const fp=fpScore(row),agree=fpAgreement(row,fp);if(agree===null){if(fp.status==='maybe')maybe++;else if(fp.status==='unscored')unscored++;else unavailable++;continue;}compared++;if(agree)matched++;}return {rated,compared,matched,maybe,unscored,unavailable,percent:compared?Math.round(100*matched/compared):null};}
 function renderAgreement(rows=playerRows()){const a=agreementStats(rows),value=a.percent===null?'—':a.percent+'%',excluded=a.rated-a.compared,detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(excluded?' · '+excluded+' excluded':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥80 good; <60 bad; '+a.maybe+' maybe, '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'15',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
+function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'16',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id','fpviz_score','fpviz_prediction','fpviz_agrees','fpviz_good_at_least','fpviz_bad_below','fpviz_engine_commit'];return [headers.join(','),...s.rows.map((r,i)=>{const fp=fpScore(r),agree=fpAgreement(r,fp);return [s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300',fp.score??'',fp.status,agree===null?'':agree?'yes':'no',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_BAD_BELOW:'',fpScores?FPVIZ_COMMIT:''].map(csvCell).join(',')})].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
@@ -244,7 +278,7 @@ function resumeStats(){unlockAudio();const participant=$('participant').value.tr
 function start(participant=session?.participant||''){if(bank.length<BLOCK)return;session={id:uuid(),participant,order:[],windows:[],rows:[],completed:false};persist();show('game');newTrial();}
 function autoLaunch(){const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;delete session.pendingMilestone;if(!session.completed){persist();show('game');newTrial();return;}persist();}start();}
 syncFeedback();$('feedback').addEventListener('click',()=>{feedbackEnabled=!feedbackEnabled;try{localStorage.setItem(FEEDBACK_PREF,feedbackEnabled?'on':'off');}catch{}syncFeedback();if(feedbackEnabled)unlockAudio();});
-$('bad').addEventListener('click',()=>respond('left','button'));$('good').addEventListener('click',()=>respond('right','button'));$('pause').addEventListener('click',()=>{if(paused)unlockAudio();setPaused(!paused);});$('resume').addEventListener('click',()=>{unlockAudio();setPaused(false);});$('stats').addEventListener('click',openStats);$('again').addEventListener('click',resumeStats);$('summaryDownload').addEventListener('click',()=>download(true));$('resetStats').addEventListener('click',resetPlayerStats);$('shareStats').addEventListener('click',()=>{if(sharePreviewEnabled())setSharePreview(false);else $('shareDialog').showModal();});$('shareConfirm').addEventListener('click',()=>{$('shareDialog').close();setSharePreview(true);});$('shareCancel').addEventListener('click',()=>$('shareDialog').close());
+$('bad').addEventListener('click',()=>respond('left','button'));$('good').addEventListener('click',()=>respond('right','button'));$('pause').addEventListener('click',()=>{if(paused)unlockAudio();setPaused(!paused);});$('resume').addEventListener('click',()=>{unlockAudio();setPaused(false);});$('stats').addEventListener('click',openStats);$('again').addEventListener('click',resumeStats);$('summaryDownload').addEventListener('click',()=>download(true));$('resetStats').addEventListener('click',resetPlayerStats);$('shareStats').addEventListener('click',()=>{if(sharePreviewEnabled())setSharePreview(false);else $('shareDialog').showModal();});$('shareConfirm').addEventListener('click',()=>{$('shareDialog').close();setSharePreview(true);});$('shareCancel').addEventListener('click',()=>$('shareDialog').close());let playerDraft='';$('playerId').addEventListener('click',()=>{playerDraft=$('participant').value;$('playerDialog').showModal();});$('playerIdDone').addEventListener('click',()=>$('playerDialog').close());function cancelPlayerId(){$('participant').value=playerDraft;$('playerDialog').close();}$('playerIdCancel').addEventListener('click',cancelPlayerId);$('playerDialog').addEventListener('cancel',()=>{$('participant').value=playerDraft;});
 document.addEventListener('keydown',e=>{if(e.repeat||!active||paused||e.target.matches('input,textarea'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();respond(e.key==='ArrowRight'?'right':'left','keyboard');}});
 $('card').addEventListener('pointerdown',e=>{if(!active||paused||pointer!==null||e.button!==0)return;pointer={id:e.pointerId,x:e.clientX};$('card').setPointerCapture(e.pointerId);});
 $('card').addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId||!active||paused)return;dx=e.clientX-pointer.x;position(elapsed());});
