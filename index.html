@@ -122,7 +122,7 @@
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.25.0</span></h1>
+<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.26.0</span></h1>
 <div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button></div>
 </header>
 
@@ -166,7 +166,7 @@
 <div id="fpRing" class="agreement-ring"><strong id="fpAgreement">—</strong></div>
 <div class="agreement-copy"><strong class="agreement-label">FPViz agreement</strong>
 <p id="fpAgreementDetail" class="agreement-detail"></p>
-<p class="agreement-criteria">70+ good · &lt;70 bad</p></div>
+<p class="agreement-criteria">80+ good · &lt;80 bad</p></div>
 </div>
 <div class="stats-actions"><button id="summaryDownload" class="text-button">CSV</button><button id="resetStats" class="text-button">Reset stats</button><button id="playerId" class="text-button">Player ID</button></div>
 <div class="share-preview">
@@ -194,7 +194,7 @@
 </main>
 <script>
 'use strict';
-const LIMIT=3000, BLOCK=15, MIN=-5, MAX=10, STORAGE='tracedrop-v1-session', HISTORY='tracedrop-v1-history', STATS_RESET='tracedrop-stats-reset', MILESTONE_STEP=25, FPVIZ_THRESHOLD=70, FPVIZ_COMMIT='2da12015576b11c8ae6456d02de33d786fa431e1';
+const LIMIT=3000, BLOCK=15, MIN=-5, MAX=10, STORAGE='tracedrop-v1-session', HISTORY='tracedrop-v1-history', STATS_RESET='tracedrop-stats-reset', MILESTONE_STEP=25, FPVIZ_THRESHOLD=80, FPVIZ_COMMIT='2da12015576b11c8ae6456d02de33d786fa431e1';
 const $=id=>document.getElementById(id);
 const SHARE_PREVIEW='tracedrop-share-preview-v1';
 const DEMO_LEADERS=[{name:'Synapse',score:20},{name:'PeakSeeker',score:16},{name:'TraceTamer',score:12},{name:'Baseline',score:8},{name:'Dopamine',score:4}];
@@ -242,8 +242,8 @@ function counts(rows){return {right:rows.filter(r=>r.outcome==='right').length,l
 function fpScore(row){const duration=row.snippet_duration_s??300,start=row.snippet_start_s??0;if(start!==(300-duration)/2||![60,120,300].includes(duration))return {score:null,status:'unavailable'};const item=fpScores?.[row.trace_id];if(!item||!Object.hasOwn(item,String(duration)))return {score:null,status:'unavailable'};const score=item[duration];return Number.isFinite(score)?{score,status:score>=FPVIZ_THRESHOLD?'good':'bad'}:{score:null,status:'unscored'};}
 function fpAgreement(row,fp=fpScore(row)){if(!['good','bad'].includes(fp.status)||!['left','right'].includes(row.outcome))return null;return (row.outcome==='right')===(fp.status==='good');}
 function agreementStats(rows){let rated=0,compared=0,matched=0,unscored=0,unavailable=0;for(const row of rows){if(!['left','right'].includes(row.outcome))continue;rated++;const fp=fpScore(row),agree=fpAgreement(row,fp);if(agree===null){if(fp.status==='unscored')unscored++;else unavailable++;continue;}compared++;if(agree)matched++;}return {rated,compared,matched,unscored,unavailable,percent:compared?Math.round(100*matched/compared):null};}
-function renderAgreement(rows=playerRows()){const a=agreementStats(rows),value=a.percent===null?'—':a.percent+'%',detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(a.unscored?' · '+a.unscored+' unscored':'')+(a.unavailable?' · '+a.unavailable+' unavailable':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥70 good; <70 bad; '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'25',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
+function renderAgreement(rows=playerRows()){const a=agreementStats(rows),value=a.percent===null?'—':a.percent+'%',detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(a.unscored?' · '+a.unscored+' unscored':'')+(a.unavailable?' · '+a.unavailable+' unavailable':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥80 good; <80 bad; '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
+function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'26',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id','fpviz_score','fpviz_prediction','fpviz_agrees','fpviz_good_at_least','fpviz_bad_below','fpviz_engine_commit'];return [headers.join(','),...s.rows.map((r,i)=>{const fp=fpScore(r),agree=fpAgreement(r,fp);return [s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300',fp.score??'',fp.status,agree===null?'':agree?'yes':'no',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_COMMIT:''].map(csvCell).join(',')})].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
