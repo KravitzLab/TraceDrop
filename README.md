@@ -10,12 +10,11 @@ The game loads the bundled traces and stores ratings locally in the browser. CSV
 
 Pause and Stats report agreement with FPViz, not accuracy or an experimentally validated quality standard. The original matching raw 470/410 acquisition time windows were scored locally using the unmodified FPViz `quality_data` engine at commit `2da12015576b11c8ae6456d02de33d786fa431e1` and default fit settings, independently for all 562 × 3 durations. The raw acquisition and processed displays have the same time coverage but the displayed signal was processed separately and resampled. The public JSON contains only anonymous trace IDs, durations and derived numeric scores (or null when FPViz cannot score a window); it contains no raw or reference-channel readings or identifying filenames.
 
-- Good: score ≥80 (678 windows).
-- Maybe: score 60–79 (679 windows).
-- Bad: score <60 (236 windows).
-- Unscored: 93 windows, separate from the numeric maybe category.
+- Good: score ≥70 (1,053 windows).
+- Bad: score <70 (540 windows).
+- Unscored: 93 windows, with no numeric quality score.
 
-Agreement = matching human good/bad ratings divided by human good/bad ratings on FPViz-decisive windows only. Missed, maybe, unscored, and unavailable windows do not enter the denominator. The CSV includes FPViz score, category, agreement where defined, cutoffs, and engine commit for each window. No per-trace automated category or correctness feedback is shown during play.
+Agreement = matching human good/bad ratings divided by human good/bad ratings on all numerically scored FPViz windows. Missed, unscored, and unavailable windows do not enter the denominator. Version 0.20.0 recalculates agreement on all historical local ratings using the same cutoff of 70; the original score bank is unchanged. The CSV includes FPViz score, category, agreement where defined, cutoffs, and engine commit for each window. No per-trace automated category or correctness feedback is shown during play.
 
 ## Sharing preview (v0.15.0)
 
