@@ -123,13 +123,21 @@
 .floating-reaction.left{left:18%;color:var(--red)}
 @keyframes reaction-rise{0%{transform:translate(-50%,8px) scale(.75);opacity:0}8%{transform:translate(calc(-50% + var(--sway) * .45),calc(var(--rise-distance) * -.08)) scale(1.08);opacity:1}25%{transform:translate(calc(-50% + var(--sway)),calc(var(--rise-distance) * -.25)) rotate(7deg) scale(1);opacity:.85}45%{transform:translate(calc(-50% - var(--sway)),calc(var(--rise-distance) * -.45)) rotate(-7deg) scale(.96);opacity:.65}65%{transform:translate(calc(-50% + var(--sway) * .8),calc(var(--rise-distance) * -.65)) rotate(5deg) scale(.92);opacity:.43}85%{transform:translate(calc(-50% - var(--sway) * .7),calc(var(--rise-distance) * -.85)) rotate(-5deg) scale(.88);opacity:.22}100%{transform:translate(-50%,calc(0px - var(--rise-distance))) scale(.84);opacity:0}}
 @media(prefers-reduced-motion:reduce){.floating-reaction{animation:reaction-fade .35s linear both;will-change:opacity;transform:translateX(-50%)}@keyframes reaction-fade{0%,70%{opacity:1}100%{opacity:0}}}
+.help-toggle{width:40px;text-align:center;font-size:20px;font-weight:750;color:#a9b4b9}
+#helpDialog{box-sizing:border-box;width:min(calc(100vw - 32px),380px);max-height:calc(100dvh - 32px);overflow:auto;padding:24px;border:1px solid #39454b;border-radius:8px;color:var(--white);background:var(--bg);text-align:left}
+#helpDialog::backdrop{background:#000b}
+#helpDialog h3{font-size:26px;letter-spacing:-.035em;margin:0 0 12px}
+#helpDialog p{font-size:14px;line-height:1.5;color:#a7b3b9;margin:0 0 15px}
+#helpDialog .help-rules{display:grid;gap:8px;padding:12px 0;margin:0 0 14px;border-block:1px solid #242c31;font-size:15px;line-height:1.4;font-weight:650}
+#helpDialog .help-note{font-size:12px;color:var(--muted)}
+#helpDialog .primary{min-height:46px}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.28.0</span></h1>
-<div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button></div>
+<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.29.0</span></h1>
+<div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button><button id="help" class="text-button help-toggle" aria-label="About TraceDrop" aria-haspopup="dialog" title="About TraceDrop">?</button></div>
 </header>
 
 <section id="setup" class="setup">
@@ -198,6 +206,16 @@
 <dialog id="playerDialog" aria-labelledby="playerTitle"><h3 id="playerTitle">Player ID (optional)</h3><input id="participant" maxlength="80" placeholder="Participant ID" autocomplete="off" aria-label="Participant ID (optional)"><p class="share-note">Changes apply when you resume.</p><button id="playerIdDone" class="primary">DONE</button><button id="playerIdCancel" class="text-button">Cancel</button></dialog>
 <button id="again" class="primary">RESUME</button>
 </section>
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+<h3 id="helpTitle">What is TraceDrop?</h3>
+<p>Rate real, processed two-minute fiber photometry traces based on how good the signal looks to you.</p>
+<div class="help-rules"><span class="good">→ Swipe right: Good</span><span class="bad">← Swipe left: Bad</span><span class="muted">↓ Let it fall: No rating</span></div>
+<p>Use your own judgment. There is no required scoring rubric.</p>
+<p>The goal is to understand how people judge signal quality and improve automated photometry quality control.</p>
+<p>See your agreement with FPViz in Stats. FPViz is an experimental quality metric, not a ground-truth answer key.</p>
+<p class="help-note">Ratings stay on this device. Sharing and the leaderboard are currently demos.</p>
+<button id="helpClose" class="primary" autofocus>GOT IT</button>
+</dialog>
 </main>
 <script>
 'use strict';
@@ -250,7 +268,7 @@ function fpScore(row){const duration=row.snippet_duration_s??300,start=row.snipp
 function fpAgreement(row,fp=fpScore(row)){if(!['good','bad'].includes(fp.status)||!['left','right'].includes(row.outcome))return null;return (row.outcome==='right')===(fp.status==='good');}
 function agreementStats(rows){let rated=0,compared=0,matched=0,unscored=0,unavailable=0;for(const row of rows){if(!['left','right'].includes(row.outcome))continue;rated++;const fp=fpScore(row),agree=fpAgreement(row,fp);if(agree===null){if(fp.status==='unscored')unscored++;else unavailable++;continue;}compared++;if(agree)matched++;}return {rated,compared,matched,unscored,unavailable,percent:compared?Math.round(100*matched/compared):null};}
 function renderAgreement(rows=playerRows()){const a=agreementStats(rows),value=a.percent===null?'—':a.percent+'%',detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(a.unscored?' · '+a.unscored+' unscored':'')+(a.unavailable?' · '+a.unavailable+' unavailable':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥80 good; <80 bad; '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'28',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
+function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'29',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id','fpviz_score','fpviz_prediction','fpviz_agrees','fpviz_good_at_least','fpviz_bad_below','fpviz_engine_commit'];return [headers.join(','),...s.rows.map((r,i)=>{const fp=fpScore(r),agree=fpAgreement(r,fp);return [s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300',fp.score??'',fp.status,agree===null?'':agree?'yes':'no',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_COMMIT:''].map(csvCell).join(',')})].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
@@ -318,6 +336,10 @@ function start(participant=session?.participant||''){if(bank.length<BLOCK)return
 function launchGame(){if(bank.length!==562||$('setup').hidden)return;unlockAudio();const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;delete session.pendingMilestone;if(!session.completed){session.windows=Array.from({length:session.order.length},(_,i)=>i<session.rows.length?windowOf(session,i):{start_s:90,duration_s:120});persist();show('game');newTrial();return;}persist();}start();}
 $('go').addEventListener('click',launchGame);
 syncFeedback();$('feedback').addEventListener('click',()=>{feedbackEnabled=!feedbackEnabled;try{localStorage.setItem(FEEDBACK_PREF,feedbackEnabled?'on':'off');}catch{}syncFeedback();if(feedbackEnabled)unlockAudio();});
+let resumeAfterHelp=false;
+function openHelp(){const dialog=$('helpDialog');if(dialog.open)return;resumeAfterHelp=!$('game').hidden&&!!session&&!paused;if(resumeAfterHelp)setPaused(true);dialog.showModal();}
+function closeHelp(){const resume=resumeAfterHelp;resumeAfterHelp=false;if(resume&&!document.hidden&&!$('game').hidden&&paused)setPaused(false);}
+$('help').addEventListener('click',openHelp);$('helpClose').addEventListener('click',()=>$('helpDialog').close());$('helpDialog').addEventListener('close',closeHelp);
 $('bad').addEventListener('click',()=>respond('left','button'));$('good').addEventListener('click',()=>respond('right','button'));$('pause').addEventListener('click',()=>{if(paused)unlockAudio();setPaused(!paused);});$('resume').addEventListener('click',()=>{unlockAudio();setPaused(false);});$('stats').addEventListener('click',openStats);$('again').addEventListener('click',resumeStats);$('summaryDownload').addEventListener('click',()=>download(true));$('resetStats').addEventListener('click',resetPlayerStats);$('shareStats').addEventListener('click',()=>{if(sharePreviewEnabled())setSharePreview(false);else $('shareDialog').showModal();});$('shareConfirm').addEventListener('click',()=>{$('shareDialog').close();setSharePreview(true);});$('shareCancel').addEventListener('click',()=>$('shareDialog').close());let playerDraft='';$('playerId').addEventListener('click',()=>{playerDraft=$('participant').value;$('playerDialog').showModal();});$('playerIdDone').addEventListener('click',()=>$('playerDialog').close());function cancelPlayerId(){$('participant').value=playerDraft;$('playerDialog').close();}$('playerIdCancel').addEventListener('click',cancelPlayerId);$('playerDialog').addEventListener('cancel',()=>{$('participant').value=playerDraft;});
 document.addEventListener('keydown',e=>{if(e.repeat||!active||paused||e.target.matches('input,textarea'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();respond(e.key==='ArrowRight'?'right':'left','keyboard');}});
 $('card').addEventListener('pointerdown',e=>{if(!active||paused||pointer!==null||e.button!==0)return;pointer={id:e.pointerId,x:e.clientX};$('card').setPointerCapture(e.pointerId);});
