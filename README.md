@@ -16,3 +16,7 @@ Pause and Stats report agreement with FPViz, not accuracy or an experimentally v
 - Unscored: 93 windows, separate from the numeric maybe category.
 
 Agreement = matching human good/bad ratings divided by human good/bad ratings on FPViz-decisive windows only. Missed, maybe, unscored, and unavailable windows do not enter the denominator. The CSV includes FPViz score, category, agreement where defined, cutoffs, and engine commit for each window. No per-trace automated category or correctness feedback is shown during play.
+
+## Sharing preview (v0.15.0)
+
+The Stats screen has a mock Share stats control, off by default for each local participant. Opting in to the preview only stores a separate local preview preference; it does not authorize or initiate data collection. Demo leaderboard entries are fictional, sorted by number of completed good/bad ratings rather than agreement with FPViz. An opted-in player can see their local count inserted into the demo ranking. No ratings, participant identifiers, or leaderboard entries are sent to a server. Real collection will require a separate informed opt-in and backend configuration.
