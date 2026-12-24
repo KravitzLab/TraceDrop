@@ -14,7 +14,7 @@
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:7px;flex:none}.choice{font-size:19px;letter-spacing:.07em;font-weight:850;display:flex;gap:10px;align-items:center;justify-content:center;min-height:63px;border-radius:0}.choice span{font-size:25px}.bad-choice{color:var(--red)}.good-choice{color:var(--green)}.bad-choice:hover{background:#ff6d6910}.good-choice:hover{background:#4de6a010}.pause-overlay{position:absolute;inset:0;background:#090d10f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:3}.pause-overlay .primary{max-width:220px}.summary{flex:1;display:flex;flex-direction:column;justify-content:center;padding:36px 0}.summary h2{text-align:center}.summary>p{text-align:center;margin:0}.summary-score{display:flex;flex-direction:column;gap:4px;align-items:center;margin:38px 0}.summary-score strong{font-size:72px;letter-spacing:-.07em;line-height:.95}.summary-score span{text-transform:uppercase;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.18em}.summary-list{margin-bottom:28px}.summary-list>div{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #242c31;padding:12px 0;font-size:15px;color:#a7b3b9}.summary-list strong{font-size:20px;color:var(--white);font-variant-numeric:tabular-nums}.summary-list .bad{color:var(--red)}.summary-list .good{color:var(--green)}.export{margin-top:9px}.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 @media(min-width:600px){.shell{max-width:420px}.lane{min-height:340px}}@media(max-height:580px){.header{height:44px}.score-top{padding-top:6px}.lane{height:calc(100dvh - 210px);min-height:190px}.choice{min-height:48px}.trace-card{height:100px}}
 
-.game-meta{display:flex;justify-content:flex-end;margin:0;min-height:36px}.game-meta button{padding:0 4px}.lane{height:calc(100dvh - 177px);max-height:none}.header{height:52px}.score-top,.score-stat{display:none!important}@media(max-height:580px){.lane{height:calc(100dvh - 146px)}}
+.game-meta{display:flex;justify-content:flex-end;gap:18px;margin:0;min-height:36px}.game-meta button{padding:0 4px}.game-meta .stats-button{font-size:14px}.lane{height:calc(100dvh - 177px);max-height:none}.header{height:52px}.score-top,.score-stat{display:none!important}@media(max-height:580px){.lane{height:calc(100dvh - 146px)}}
 .header-actions{display:flex;align-items:center;gap:12px}.feedback-toggle{font-size:22px;font-weight:600;width:40px;text-align:center;color:var(--green)}.feedback-toggle[aria-pressed="false"]{color:#65737a;text-decoration:line-through}.milestone{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;background:#090d10f5;text-align:center;z-index:4;padding:25px;pointer-events:none}.milestone span{color:var(--green);font-size:40px;line-height:1.05;font-weight:850;letter-spacing:-.04em}.milestone strong{font-size:18px;line-height:1.45;font-weight:650;max-width:280px}.summary-milestone{color:var(--green);font-size:15px;line-height:1.4;margin:0 0 18px!important;font-weight:750}.milestone:not([hidden]){animation:milestone-in .18s ease-out}@keyframes milestone-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.milestone:not([hidden]){animation:none}}
 </style>
 </head>
@@ -22,7 +22,7 @@
 <main class="shell">
 <header class="header">
 <h1>TRACEDROP</h1>
-<div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button><button id="download" class="text-button" hidden>CSV</button></div>
+<div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button></div>
 </header>
 
 <section id="setup" class="setup">
@@ -35,7 +35,7 @@
 </section>
 
 <section id="game" hidden>
-<div class="game-meta"><button id="pause" class="text-button" aria-label="Pause">Ⅱ</button></div>
+<div class="game-meta"><button id="stats" class="text-button stats-button">Stats</button><button id="pause" class="text-button" aria-label="Pause">Ⅱ</button></div>
 <div class="board" id="board" aria-label="Falling trace board">
 <div class="timerTrack"><div id="timerBar"></div></div>
 <div id="lane" class="lane">
@@ -46,7 +46,7 @@
 </article>
 </div>
 <div id="milestone" class="milestone" role="status" aria-live="polite" hidden><span id="milestoneNumber"></span><strong id="milestoneMessage"></strong></div>
-<div id="pauseOverlay" class="pause-overlay" hidden><h2>Paused</h2><button id="resume" class="primary">RESUME</button><button id="end" class="text-button">End round</button></div>
+<div id="pauseOverlay" class="pause-overlay" hidden><h2>Paused</h2><button id="resume" class="primary">RESUME</button></div>
 </div>
 <div class="actions">
 <button id="bad" class="choice bad-choice"><span aria-hidden="true">←</span> BAD</button>
@@ -57,7 +57,7 @@
 </section>
 
 <section id="summary" class="summary" hidden>
-<h2 id="summaryTitle">Round complete.</h2>
+<h2>Player stats</h2>
 <p id="summaryText" class="muted"></p>
 <div class="summary-score"><strong id="sumRated">0</strong><span>total rated</span></div>
 <div class="summary-list">
@@ -65,16 +65,16 @@
 <div><span>Good</span><strong id="sumGood" class="good">0</strong></div>
 <div><span>Missed</span><strong id="sumMissed">0</strong></div>
 <div><span>Mean decision time</span><strong id="sumRt">—</strong></div></div>
-<button id="again" class="primary">PLAY AGAIN</button>
-<input id="participant" maxlength="80" placeholder="Participant ID (optional)" autocomplete="off" aria-label="Participant ID for next round (optional)">
-<button id="summaryDownload" class="text-button export">Download round CSV</button>
+<button id="again" class="primary">RESUME</button>
+<input id="participant" maxlength="80" placeholder="Participant ID (optional)" autocomplete="off" aria-label="Participant ID (optional)">
+<button id="summaryDownload" class="text-button export">Download CSV</button>
 <button id="resetStats" class="text-button" style="color:var(--muted)">Reset player stats</button>
 <p class="smalltext">Human ratings, not validated scores.</p>
 </section>
 </main>
 <script>
 'use strict';
-const LIMIT=3000, ROUND=20, MIN=-5, MAX=10, STORAGE='tracedrop-v1-session', HISTORY='tracedrop-v1-history', STATS_RESET='tracedrop-stats-reset', MILESTONE_STEP=25;
+const LIMIT=3000, BLOCK=15, MIN=-5, MAX=10, STORAGE='tracedrop-v1-session', HISTORY='tracedrop-v1-history', STATS_RESET='tracedrop-stats-reset', MILESTONE_STEP=25;
 const $=id=>document.getElementById(id);
 const FEEDBACK_PREF='tracedrop-feedback';let feedbackEnabled=true,audioCtx=null;
 try{feedbackEnabled=localStorage.getItem(FEEDBACK_PREF)!=='off';}catch{}
@@ -89,7 +89,7 @@ function playerRows(){const baseline=new Map(resetRecords().get(session.particip
 function lifetimeRatings(){const c=counts(playerRows());return c.right+c.left;}
 function resetPlayerStats(){if(!session||!confirm('Reset this player’s totals and reward milestones? Your recorded ratings and CSV history will be kept.'))return;const records=resetRecords();records.set(session.participant,allSessions().filter(s=>s.participant===session.participant).map(s=>[s.id,s.rows.length]));try{localStorage.setItem(STATS_RESET,JSON.stringify([...records]));}catch{alert('Could not save the reset. Your existing stats have been kept.');return;}renderPlayerStats();}
 function showMilestone(m){active=false;paused=false;$('game').hidden=false;$('card').hidden=true;$('pauseOverlay').hidden=true;$('bad').disabled=$('good').disabled=true;$('milestoneNumber').textContent=m.total+' ratings!';$('milestoneMessage').textContent=m.message;$('milestone').hidden=false;milestoneChime();clearTimeout(nextTimer);nextTimer=setTimeout(continueMilestone,3000);}
-function continueMilestone(){if(!session?.pendingMilestone)return;delete session.pendingMilestone;persist();$('milestone').hidden=true;if(session.rows.length>=session.order.length)summary();else newTrial();}
+function continueMilestone(){if(!session?.pendingMilestone)return;delete session.pendingMilestone;persist();$('milestone').hidden=true;newTrial();}
 
 let bank=[], pools=[], session=null, active=false, paused=false, startedAt=0, accumulated=0, raf=0, nextTimer=0, dx=0, pointer=null, generation=0, trace=null, currentWindow={start_s:0,duration_s:300};
 function uuid(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
@@ -105,27 +105,28 @@ function buildPools(traces){
   });
   return ['peaks','negative','rough','drift','low'].map(key=>features.slice().sort((a,b)=>b[key]-a[key]).slice(0,Math.ceil(features.length/4)).map(f=>f.id));
 }
-function diverseOrder(){
-  const picked=new Set();
-  for(const pool of shuffle(pools)){let n=0;for(const id of shuffle(pool)){if(picked.has(id))continue;picked.add(id);if(++n===4)break;}}
-  for(const id of shuffle(bank.map(t=>t.trace_id))){if(picked.size>=ROUND)break;picked.add(id);}
+function diverseOrder(excluded=[]){
+  const picked=new Set(),recent=new Set(excluded);
+  for(const pool of shuffle(pools)){let n=0;for(const id of shuffle(pool)){if(picked.has(id)||recent.has(id))continue;picked.add(id);if(++n===3)break;}}
+  for(const id of shuffle(bank.map(t=>t.trace_id))){if(picked.size>=BLOCK)break;if(!recent.has(id))picked.add(id);}
   return shuffle([...picked]);
 }
-function makeWindows(n=ROUND){
+function makeWindows(n=BLOCK){
  const durations=[60,120,300];let lengths=[];for(let i=0;i<Math.floor(n/3);i++)lengths.push(...durations);lengths.push(...shuffle(durations).slice(0,n%3));
  return shuffle(lengths).map(duration_s=>({duration_s,start_s:(300-duration_s)/2}));
 }
 function windowOf(s,i){return s.windows?.[i]||{start_s:0,duration_s:300};}
+function ensureNextTrace(){if(session.rows.length<session.order.length)return;const next=diverseOrder(session.order.slice(-BLOCK));session.windows=Array.from({length:session.order.length},(_,i)=>windowOf(session,i));session.order.push(...next);session.windows.push(...makeWindows(next.length));persist();}
 function counts(rows){return {right:rows.filter(r=>r.outcome==='right').length,left:rows.filter(r=>r.outcome==='left').length,no_response:rows.filter(r=>r.outcome==='no_response').length};}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'10',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
+function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'11',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id'];return [headers.join(','),...s.rows.map((r,i)=>[s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300'].map(csvCell).join(','))].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
 function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(session));localStorage.setItem(HISTORY,JSON.stringify(allSessions()));}catch(e){/* CSV remains available in memory. */}}
 function restore(){try{return JSON.parse(localStorage.getItem(STORAGE));}catch{return null;}}
-function download(all=false){const sessions=all?allSessions().filter(s=>s.rows.length):[session].filter(s=>s?.rows.length);if(!sessions.length)return;const parts=sessions.map(csvFor);const csv=parts[0]+parts.slice(1).map(p=>p.slice(p.indexOf('\r\n')+2)).join('');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=all?'tracedrop-all-rounds.csv':'tracedrop-'+session.id+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
+function download(all=false){const sessions=all?allSessions().filter(s=>s.rows.length):[session].filter(s=>s?.rows.length);if(!sessions.length)return;const parts=sessions.map(csvFor);const csv=parts[0]+parts.slice(1).map(p=>p.slice(p.indexOf('\r\n')+2)).join('');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=all?'tracedrop-all-ratings.csv':'tracedrop-'+session.id+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);}
 function show(which){for(const id of ['setup','game','summary'])$(id).hidden=id!==which;}
-function updateStats(){$('download').hidden=!$('game').hidden||!allSessions().some(s=>s.rows.length);}
+function updateStats(){$('summaryDownload').disabled=!allSessions().some(s=>s.rows.length);}
 function elapsed(now=performance.now()){return Math.min(LIMIT,accumulated+(paused?0:now-startedAt));}
 function displayTime(ms){$('timer').textContent=((LIMIT-ms)/1000).toFixed(1)+'s';$('timerBar').style.transform='scaleX('+Math.max(0,1-ms/LIMIT)+')';}
 function position(ms){let height=$('lane').clientHeight;const y=(ms/LIMIT)*height;const angle=Math.max(-12,Math.min(12,dx/17));$('card').style.transform='translate3d(calc(-50% + '+dx+'px),'+y+'px,0) rotate('+angle+'deg)';$('card').style.borderColor=dx>25?'#56e3af':dx< -25?'#ff8e84':'';}
@@ -138,30 +139,41 @@ let first=true;for(let i=0;i<t.z.length;i++){const time=t.offset_s+i*t.sample_in
 ctx.stroke();ctx.restore();
 }
 function tick(now,g){if(!active||paused||g!==generation)return;const ms=elapsed(now);if(ms>=LIMIT){displayTime(LIMIT);position(LIMIT);finish('no_response','timeout',LIMIT);return;}displayTime(ms);position(ms);raf=requestAnimationFrame(n=>tick(n,g));}
-function newTrial(){clearTimeout(nextTimer);cancelAnimationFrame(raf);generation++;$('milestone').hidden=true;if(session.rows.length>=session.order.length){summary();return;}trace=bank.find(t=>t.trace_id===session.order[session.rows.length]);if(!trace){summary();return;}
+function newTrial(){clearTimeout(nextTimer);cancelAnimationFrame(raf);generation++;$('milestone').hidden=true;ensureNextTrace();trace=bank.find(t=>t.trace_id===session.order[session.rows.length]);if(!trace){show('setup');$('loadStatus').textContent='Trace unavailable. Refresh to try again.';return;}
 currentWindow=windowOf(session,session.rows.length);$('traceCanvas').setAttribute('aria-label','Processed fluorescence z score over '+currentWindow.duration_s/60+' minutes; fixed scale');
 active=true;paused=false;accumulated=0;dx=0;pointer=null;$('game').hidden=false;$('card').hidden=false;$('card').style.transition='none';$('pauseOverlay').hidden=true;$('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','Pause');$('lastResponse').className='response-flash';$('bad').disabled=$('good').disabled=false;updateStats();draw(trace);position(0);displayTime(0);startedAt=performance.now();$('announce').textContent='Trace ready';const g=generation;raf=requestAnimationFrame(n=>tick(n,g));if(document.hidden)setPaused(true);}
 function finish(outcome,input,ms=elapsed()){if(!active||paused)return;active=false;cancelAnimationFrame(raf);generation++;const row=rowFor(trace.trace_id,outcome,ms,input);row.rated_at_utc=new Date().toISOString();session.rows.push(row);
 const milestone=outcome==='no_response'?null:milestoneFor(lifetimeRatings());if(outcome!=='no_response')swipeFeedback(outcome);if(milestone)session.pendingMilestone=milestone;persist();updateStats();$('announce').textContent=outcome==='right'?'Good trace recorded':outcome==='left'?'Bad trace recorded':'No response recorded';$('bad').disabled=$('good').disabled=true;
 if(outcome!=='no_response'){$('lastResponse').className='response-flash '+outcome;$('card').style.transition='transform 150ms ease-out';dx=(outcome==='right'?1:-1)*($('lane').clientWidth+100);position(ms);}else $('card').hidden=true;
-const roundDone=session.rows.length>=session.order.length;
-nextTimer=setTimeout(()=>{if(milestone){showMilestone(milestone);return;}if(roundDone)summary();else newTrial();},outcome==='no_response'?100:160);}
+nextTimer=setTimeout(()=>{if(paused)return;if(milestone)showMilestone(milestone);else newTrial();},outcome==='no_response'?100:160);}
 function respond(outcome,input){if(active&&!paused){const ms=elapsed();if(ms>=LIMIT)finish('no_response','timeout',LIMIT);else finish(outcome,input,ms);}}
-function setPaused(value){if(!active||paused===value)return;if(value){accumulated=elapsed();if(accumulated>=LIMIT){finish('no_response','timeout',LIMIT);return;}paused=true;cancelAnimationFrame(raf);pointer=null;dx=0;position(accumulated);}else{paused=false;startedAt=performance.now();let g=generation;raf=requestAnimationFrame(n=>tick(n,g));}$('pauseOverlay').hidden=!paused;$('pause').textContent=paused?'▶':'Ⅱ';$('pause').setAttribute('aria-label',paused?'Resume':'Pause');$('bad').disabled=$('good').disabled=paused;}
-function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.filter(r=>r.outcome!=='no_response').map(r=>Number(r.reaction_time_ms)).filter(Number.isFinite);$('summaryText').textContent=rows.length+' traces presented across rounds';$('sumRated').textContent=c.right+c.left;$('sumGood').textContent=c.right;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('resetStats').disabled=!rows.length;}
-function summary(){clearTimeout(nextTimer);cancelAnimationFrame(raf);active=false;paused=false;generation++;session.completed=true;persist();$('milestone').hidden=true;show('summary');updateStats();$('summaryTitle').textContent=session.rows.length===session.order.length?'Round complete.':'Round ended.';renderPlayerStats();$('participant').value=session.participant||'';$('summaryDownload').disabled=session.rows.length===0;}
-function start(participant=session?.participant||''){if(bank.length<ROUND)return;session={id:uuid(),participant,order:diverseOrder(),windows:makeWindows(),rows:[],completed:false};persist();show('game');newTrial();}
-function autoLaunch(){const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;delete session.pendingMilestone;if(!session.completed&&session.rows.length<session.order.length){persist();show('game');newTrial();return;}session.completed=true;persist();}start();}
-function end(){if(active&&!paused){setPaused(true);}if(confirm('End this round? Completed responses will be kept. The current unfinished trace will not be recorded.'))summary();}
+function setPaused(value){
+ if(paused===value)return;
+ if(value){
+   if(active){accumulated=elapsed();if(accumulated>=LIMIT)finish('no_response','timeout',LIMIT);}
+   paused=true;cancelAnimationFrame(raf);clearTimeout(nextTimer);pointer=null;dx=0;
+   if(active)position(accumulated);$('milestone').hidden=true;
+   $('pauseOverlay').hidden=false;$('pause').textContent='▶';$('pause').setAttribute('aria-label','Resume');$('bad').disabled=$('good').disabled=true;
+ }else{
+   paused=false;$('pauseOverlay').hidden=true;$('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','Pause');
+   if(active){$('bad').disabled=$('good').disabled=false;draw(trace);position(accumulated);displayTime(accumulated);startedAt=performance.now();const g=generation;raf=requestAnimationFrame(n=>tick(n,g));}
+   else if(session.pendingMilestone)showMilestone(session.pendingMilestone);else newTrial();
+ }
+}
+function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.filter(r=>r.outcome!=='no_response').map(r=>Number(r.reaction_time_ms)).filter(Number.isFinite);$('summaryText').textContent=rows.length+' traces presented';$('sumRated').textContent=c.right+c.left;$('sumGood').textContent=c.right;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('resetStats').disabled=!rows.length;}
+function openStats(){setPaused(true);show('summary');renderPlayerStats();$('participant').value=session.participant||'';updateStats();}
+function resumeStats(){unlockAudio();const participant=$('participant').value.trim();if(participant!==session.participant){session.completed=true;delete session.pendingMilestone;persist();start(participant);return;}show('game');setPaused(false);}
+function start(participant=session?.participant||''){if(bank.length<BLOCK)return;session={id:uuid(),participant,order:[],windows:[],rows:[],completed:false};persist();show('game');newTrial();}
+function autoLaunch(){const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;delete session.pendingMilestone;if(!session.completed){persist();show('game');newTrial();return;}persist();}start();}
 syncFeedback();$('feedback').addEventListener('click',()=>{feedbackEnabled=!feedbackEnabled;try{localStorage.setItem(FEEDBACK_PREF,feedbackEnabled?'on':'off');}catch{}syncFeedback();if(feedbackEnabled)unlockAudio();});
-$('bad').addEventListener('click',()=>respond('left','button'));$('good').addEventListener('click',()=>respond('right','button'));$('pause').addEventListener('click',()=>setPaused(!paused));$('resume').addEventListener('click',()=>{unlockAudio();setPaused(false);});$('end').addEventListener('click',end);$('again').addEventListener('click',()=>{unlockAudio();start($('participant').value.trim());});$('download').addEventListener('click',()=>download(true));$('summaryDownload').addEventListener('click',()=>download(false));$('resetStats').addEventListener('click',resetPlayerStats);
+$('bad').addEventListener('click',()=>respond('left','button'));$('good').addEventListener('click',()=>respond('right','button'));$('pause').addEventListener('click',()=>{if(paused)unlockAudio();setPaused(!paused);});$('resume').addEventListener('click',()=>{unlockAudio();setPaused(false);});$('stats').addEventListener('click',openStats);$('again').addEventListener('click',resumeStats);$('summaryDownload').addEventListener('click',()=>download(true));$('resetStats').addEventListener('click',resetPlayerStats);
 document.addEventListener('keydown',e=>{if(e.repeat||!active||paused||e.target.matches('input,textarea'))return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();respond(e.key==='ArrowRight'?'right':'left','keyboard');}});
 $('card').addEventListener('pointerdown',e=>{if(!active||paused||pointer!==null||e.button!==0)return;pointer={id:e.pointerId,x:e.clientX};$('card').setPointerCapture(e.pointerId);});
 $('card').addEventListener('pointermove',e=>{if(!pointer||pointer.id!==e.pointerId||!active||paused)return;dx=e.clientX-pointer.x;position(elapsed());});
 $('card').addEventListener('pointerup',e=>{if(!pointer||pointer.id!==e.pointerId)return;const offset=e.clientX-pointer.x;pointer=null;if(Math.abs(offset)>=Math.min(75,$('card').clientWidth*.18))respond(offset>0?'right':'left','swipe');else{dx=0;position(elapsed());}});
 $('card').addEventListener('pointercancel',()=>{pointer=null;dx=0;if(active)position(elapsed());});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)setPaused(true);});
-new ResizeObserver(()=>{if(trace&&active){draw(trace);position(elapsed());}}).observe($('lane'));
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('game').hidden&&session)setPaused(true);});
+new ResizeObserver(()=>{if(trace&&active&&!$('game').hidden){draw(trace);position(elapsed());}}).observe($('lane'));
 async function loadBank(){
   const paths=Array.from({length:15},(_,i)=>'data/bank-'+String(i).padStart(2,'0')+'.json.gz');
   const chunks=await Promise.all(paths.map(async path=>{
