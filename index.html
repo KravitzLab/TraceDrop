@@ -16,7 +16,6 @@
 
 .game-meta{display:flex;justify-content:flex-end;margin:0;min-height:36px}.game-meta button{padding:0 4px}.lane{height:calc(100dvh - 177px);max-height:none}.header{height:52px}.score-top,.score-stat{display:none!important}@media(max-height:580px){.lane{height:calc(100dvh - 146px)}}
 .header-actions{display:flex;align-items:center;gap:12px}.feedback-toggle{font-size:22px;font-weight:600;width:40px;text-align:center;color:var(--green)}.feedback-toggle[aria-pressed="false"]{color:#65737a;text-decoration:line-through}.milestone{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;background:#090d10f5;text-align:center;z-index:4;padding:25px;pointer-events:none}.milestone span{color:var(--green);font-size:40px;line-height:1.05;font-weight:850;letter-spacing:-.04em}.milestone strong{font-size:18px;line-height:1.45;font-weight:650;max-width:280px}.summary-milestone{color:var(--green);font-size:15px;line-height:1.4;margin:0 0 18px!important;font-weight:750}.milestone:not([hidden]){animation:milestone-in .18s ease-out}@keyframes milestone-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.milestone:not([hidden]){animation:none}}
-.duration-label{position:absolute;top:1px;right:2px;color:#87959a;font-size:11px;font-weight:650;letter-spacing:.03em;pointer-events:none}
 </style>
 </head>
 <body>
@@ -46,7 +45,6 @@
 <div class="drop-line"></div>
 <article id="card" class="trace-card" aria-label="Processed photometry trace">
 <canvas id="traceCanvas" role="img" aria-label="Processed fluorescence z score; fixed scale"></canvas>
-<span id="durationLabel" class="duration-label"></span>
 </article>
 </div>
 <div id="milestone" class="milestone" role="status" aria-live="polite" hidden><span id="milestoneNumber"></span><strong id="milestoneMessage"></strong></div>
@@ -120,7 +118,7 @@ function makeWindows(n=ROUND){
 }
 function windowOf(s,i){return s.windows?.[i]||{start_s:0,duration_s:300};}
 function counts(rows){return {right:rows.filter(r=>r.outcome==='right').length,left:rows.filter(r=>r.outcome==='left').length,no_response:rows.filter(r=>r.outcome==='no_response').length};}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'8',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
+function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'9',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id'];return [headers.join(','),...s.rows.map((r,i)=>[s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300'].map(csvCell).join(','))].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
@@ -133,7 +131,8 @@ function elapsed(now=performance.now()){return Math.min(LIMIT,accumulated+(pause
 function displayTime(ms){$('timer').textContent=((LIMIT-ms)/1000).toFixed(1)+'s';$('timerBar').style.transform='scaleX('+Math.max(0,1-ms/LIMIT)+')';}
 function position(ms){let height=$('lane').clientHeight;const y=(ms/LIMIT)*height;const angle=Math.max(-12,Math.min(12,dx/17));$('card').style.transform='translate3d(calc(-50% + '+dx+'px),'+y+'px,0) rotate('+angle+'deg)';$('card').style.borderColor=dx>25?'#56e3af':dx< -25?'#ff8e84':'';}
 function draw(t){const canvas=$('traceCanvas'),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const dpr=Math.min(window.devicePixelRatio||1,3);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-const x0=2,x1=w-2,y0=3,y1=h-3,plotW=x1-x0,plotH=y1-y0;
+const widthFraction=({60:.70,120:.85,300:1})[currentWindow.duration_s]||1;
+const plotW=(w-4)*widthFraction,x0=(w-plotW)/2,x1=x0+plotW,y0=3,y1=h-3,plotH=y1-y0;
 const x=s=>x0+(s-currentWindow.start_s)/currentWindow.duration_s*plotW,y=v=>y1-(v-MIN)/(MAX-MIN)*plotH;
 ctx.save();ctx.beginPath();ctx.rect(x0,y0,plotW,plotH);ctx.clip();ctx.strokeStyle='#4de6a0';ctx.lineWidth=1.2;ctx.lineJoin='round';ctx.beginPath();
 let first=true;for(let i=0;i<t.z.length;i++){const time=t.offset_s+i*t.sample_interval_s;if(time<currentWindow.start_s)continue;if(time>=currentWindow.start_s+currentWindow.duration_s)break;const v=t.z[i],xx=x(time),yy=y(v);if(first){ctx.moveTo(xx,yy);first=false;}else ctx.lineTo(xx,yy);}
@@ -141,7 +140,7 @@ ctx.stroke();ctx.restore();
 }
 function tick(now,g){if(!active||paused||g!==generation)return;const ms=elapsed(now);if(ms>=LIMIT){displayTime(LIMIT);position(LIMIT);finish('no_response','timeout',LIMIT);return;}displayTime(ms);position(ms);raf=requestAnimationFrame(n=>tick(n,g));}
 function newTrial(){clearTimeout(nextTimer);cancelAnimationFrame(raf);generation++;$('milestone').hidden=true;if(session.rows.length>=session.order.length){summary();return;}trace=bank.find(t=>t.trace_id===session.order[session.rows.length]);if(!trace){summary();return;}
-currentWindow=windowOf(session,session.rows.length);$('durationLabel').textContent=currentWindow.duration_s/60+' min';$('traceCanvas').setAttribute('aria-label','Processed fluorescence z score over '+currentWindow.duration_s/60+' minutes; fixed scale');
+currentWindow=windowOf(session,session.rows.length);$('traceCanvas').setAttribute('aria-label','Processed fluorescence z score over '+currentWindow.duration_s/60+' minutes; fixed scale');
 active=true;paused=false;accumulated=0;dx=0;pointer=null;$('game').hidden=false;$('card').hidden=false;$('card').style.transition='none';$('pauseOverlay').hidden=true;$('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','Pause');$('lastResponse').className='response-flash';$('bad').disabled=$('good').disabled=false;updateStats();draw(trace);position(0);displayTime(0);startedAt=performance.now();$('announce').textContent='Trace ready';const g=generation;raf=requestAnimationFrame(n=>tick(n,g));if(document.hidden)setPaused(true);}
 function finish(outcome,input,ms=elapsed()){if(!active||paused)return;active=false;cancelAnimationFrame(raf);generation++;const row=rowFor(trace.trace_id,outcome,ms,input);row.rated_at_utc=new Date().toISOString();session.rows.push(row);
 const milestone=outcome==='no_response'?null:milestoneFor(lifetimeRatings());if(outcome!=='no_response')swipeFeedback(outcome);if(milestone)session.pendingMilestone=milestone;persist();updateStats();$('announce').textContent=outcome==='right'?'Good trace recorded':outcome==='left'?'Bad trace recorded':'No response recorded';$('bad').disabled=$('good').disabled=true;
