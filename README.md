@@ -5,3 +5,14 @@ A portrait arcade game for rapid annotation of 1-, 2-, and 5-minute processed fi
 The site includes 562 real, anonymized processed snippets in compressed JSON shards. Each shard contains an array of trace objects. Each object has an opaque `trace_id`, `offset_s`, `sample_interval_s`, and `z` array (whole-recording corrected z-scores). No raw fluorescence or reference channel is used. The game uses a fixed vertical range of −5 to +10 SD without axes. Values outside this vertical range are silently clipped in the drawing; underlying data are unchanged. Sampling pools promote diversity across waveform shapes, not validated quality categories. The three displayed durations are randomized and balanced in internal sampling blocks of 15 (five of each duration); blocks do not interrupt gameplay; the 1- and 2-minute windows are centered within the original five-minute parent trace. Whole-recording normalization is unchanged; centered 1-, 2-, and 5-minute windows use 70%, 85%, and 100% of the available plot width, respectively. Duration is recorded in the CSV but not displayed as a label.
 
 The game loads the bundled traces and stores ratings locally in the browser. CSVs contain session and participant IDs, trace IDs, outcomes, response and exposure times, input method, timestamps, protocol version, snippet start relative to the parent trace, duration, and reproducible snippet ID. No data are sent to a server.
+
+## FPViz agreement
+
+Pause and Stats report agreement with FPViz, not accuracy or an experimentally validated quality standard. The original matching raw 470/410 acquisition time windows were scored locally using the unmodified FPViz `quality_data` engine at commit `2da12015576b11c8ae6456d02de33d786fa431e1` and default fit settings, independently for all 562 × 3 durations. The raw acquisition and processed displays have the same time coverage but the displayed signal was processed separately and resampled. The public JSON contains only anonymous trace IDs, durations and derived numeric scores (or null when FPViz cannot score a window); it contains no raw or reference-channel readings or identifying filenames.
+
+- Good: score ≥80 (678 windows).
+- Maybe: score 60–79 (679 windows).
+- Bad: score <60 (236 windows).
+- Unscored: 93 windows, separate from the numeric maybe category.
+
+Agreement = matching human good/bad ratings divided by human good/bad ratings on FPViz-decisive windows only. Missed, maybe, unscored, and unavailable windows do not enter the denominator. The CSV includes FPViz score, category, agreement where defined, cutoffs, and engine commit for each window. No per-trace automated category or correctness feedback is shown during play.
