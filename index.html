@@ -21,13 +21,13 @@
 /* Compact, one-screen player stats */
 .summary{justify-content:flex-start;padding:18px 0 10px;gap:16px}
 .summary h2{font-size:21px;margin:0;line-height:1.15;letter-spacing:-.03em}
-.stats-head,.stats-breakdown{display:grid;text-align:center;align-items:center}
-.stats-head{grid-template-columns:1fr 1fr;gap:8px;padding:4px 0}
-.stats-head>div,.stats-breakdown>div{display:flex;flex-direction:column;align-items:center;gap:4px}
-.stats-head strong{font-size:34px;line-height:1.05;font-weight:780;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.stats-head span,.stats-breakdown span{font-size:12px;font-weight:650;color:#a7b3b9}
-.stats-breakdown{grid-template-columns:repeat(3,1fr);padding:12px 0;border-top:1px solid #242c31;border-bottom:1px solid #242c31}
-.stats-breakdown strong{font-size:23px;font-variant-numeric:tabular-nums;line-height:1}
+
+
+
+
+
+
+
 .agreement-panel{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;padding:2px 0 6px}
 .agreement-ring{--agreement:0%;width:126px;height:126px;border-radius:50%;background:conic-gradient(var(--green) 0 var(--agreement),#29343a var(--agreement) 100%);position:relative;display:grid;place-items:center;flex:none}
 .agreement-ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--bg)}
@@ -41,7 +41,7 @@
 .player-options summary{cursor:pointer;min-height:34px;padding:8px}
 .player-options input{margin:0;min-height:40px}
 .pause-agreement{gap:7px}
-@media(max-height:570px){.summary{gap:10px;padding-top:12px}.agreement-ring{width:106px;height:106px}.agreement-ring strong,.pause-agreement .agreement-ring strong{font-size:29px}.stats-head strong{font-size:28px}.stats-breakdown{padding:9px 0}.stats-actions{margin-top:-5px}}
+@media(max-height:570px){.summary{gap:10px;padding-top:12px}.agreement-ring{width:106px;height:106px}.agreement-ring strong,.pause-agreement .agreement-ring strong{font-size:29px}.stats-actions{margin-top:-5px}}
 .share-preview{border-top:1px solid #242c31;padding-top:10px;margin-top:-3px}
 .share-control{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;min-height:44px;font-size:15px;font-weight:680}
 .share-state{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--muted)}
@@ -67,12 +67,12 @@
 #shareCancel{width:100%;margin-top:7px}
 /* Single-screen portrait stats */
 .summary{padding:8px 0 4px;gap:8px;justify-content:flex-start}
-.stats-head{padding:3px 0;gap:6px}
-.stats-head strong{font-size:27px}
-.stats-head>div,.stats-breakdown>div{gap:2px}
-.stats-head span,.stats-breakdown span{font-size:11px}
-.stats-breakdown{padding:7px 0}
-.stats-breakdown strong{font-size:20px}
+
+
+
+
+
+
 .agreement-panel{flex-direction:row;justify-content:center;gap:16px;padding:5px 0}
 .agreement-panel .agreement-ring{width:82px;height:82px}
 .agreement-panel .agreement-ring::before{inset:7px}
@@ -98,8 +98,8 @@
 #playerDialog input{margin:0 0 10px;min-height:44px}
 #playerDialog .share-note{margin:0 0 14px}
 #playerIdCancel{width:100%}
-@media(max-height:650px){.summary{gap:5px;padding-top:5px}.stats-head strong{font-size:25px}.stats-breakdown{padding:5px 0}.agreement-panel{gap:12px;padding:3px 0}.agreement-panel .agreement-ring{width:74px;height:74px}.agreement-panel .agreement-ring strong{font-size:23px}.leaderboard li{min-height:25px}.leaderboard{padding-top:6px}.stats-actions button{min-height:40px}.share-control{min-height:40px}}
-@media(max-height:550px){.summary{gap:3px}.stats-head strong{font-size:23px}.stats-head{padding:0}.stats-breakdown strong{font-size:18px}.agreement-panel .agreement-ring{width:64px;height:64px}.agreement-panel .agreement-ring strong{font-size:21px}.leaderboard li{min-height:22px}.stats-actions button,.share-control{min-height:37px}#again{min-height:42px}}
+@media(max-height:650px){.summary{gap:5px;padding-top:5px}.agreement-panel{gap:12px;padding:3px 0}.agreement-panel .agreement-ring{width:74px;height:74px}.agreement-panel .agreement-ring strong{font-size:23px}.leaderboard li{min-height:25px}.leaderboard{padding-top:6px}.stats-actions button{min-height:40px}.share-control{min-height:40px}}
+@media(max-height:550px){.summary{gap:3px}.agreement-panel .agreement-ring{width:64px;height:64px}.agreement-panel .agreement-ring strong{font-size:21px}.leaderboard li{min-height:22px}.stats-actions button,.share-control{min-height:37px}#again{min-height:42px}}
 .go-button{font-size:25px;letter-spacing:.14em;min-height:66px}
 .game-title{font-size:clamp(34px,10.5vw,48px);font-weight:900;letter-spacing:.045em;line-height:1;margin:0 0 14px}
 .game-title span{color:var(--green)}
@@ -132,9 +132,9 @@
 #helpDialog .help-note{font-size:12px;color:var(--muted)}
 #helpDialog .primary{min-height:46px}
 
-.stats-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #242c31;padding-top:3px}
-.stats-tabs button{flex:1;min-height:32px;font-size:13px;color:var(--muted);font-weight:700;border-bottom:2px solid transparent}
-.stats-tabs button[aria-pressed="true"]{color:var(--green);border-bottom-color:var(--green)}
+
+
+
 #leaderboardPanel{border-top:0;padding-top:0}
 #raterPanel{min-height:0;text-align:center}
 #raterRadar{display:block;width:100%;height:clamp(111px,20dvh,157px);overflow:visible}
@@ -149,7 +149,7 @@
 .radar-legend span:last-child{color:#a9b4b9}
 .radar-caption{font-size:10.5px;color:var(--muted);line-height:1.3;margin:3px 0 0}
 .radar-empty{color:var(--muted);font-size:13px;line-height:1.4;min-height:118px;display:grid;place-items:center;padding:12px}
-@media(max-height:650px){#raterRadar{height:clamp(95px,19dvh,128px)}.stats-tabs button{min-height:29px}.radar-empty{min-height:92px}}
+@media(max-height:650px){#raterRadar{height:clamp(95px,19dvh,128px)}.radar-empty{min-height:92px}}
 
 /* Compensate for the wider display range while leaving room for the drop. */
 .trace-card{height:min(60%,clamp(180px,36dvh,296px))}
@@ -185,9 +185,9 @@
 #game .pause-overlay .agreement-ring::before{inset:6px}
 #game .pause-overlay .agreement-ring strong{font-size:25px}
 #game .pause-overlay .primary{min-height:42px}
-.stats-breakdown:has(#legacyMissed:not([hidden])){grid-template-columns:repeat(4,1fr)}
-.stats-breakdown:has(#okStat[hidden]){grid-template-columns:repeat(3,1fr)}
-.stats-breakdown:has(#okStat[hidden]):has(#legacyMissed[hidden]){grid-template-columns:repeat(2,1fr)}
+
+
+
 @media(max-height:440px){#game .board{height:clamp(148px,43dvh,200px)}#game .actions{padding-top:6px}}
 
 .start-options{display:grid;gap:10px}
@@ -203,12 +203,39 @@
 #game.classic .timerTrack>div{background:#8b9b9b}
 #game.classic .pause-overlay{gap:12px}
 @media(max-height:580px){#game.classic .lane{height:calc(100dvh - 153px);min-height:165px}}
+
+/* Consolidated stats: leaderboard, agreement and profile on one screen. */
+#summary{gap:6px;padding:8px 0 4px}
+#leaderboardPanel{padding:0 0 3px}
+#summary .leaderboard ol{margin-top:3px}
+#summary .leaderboard li{min-height:25px;font-size:13px}
+#summary .agreement-panel{border-top:1px solid #242c31;padding:7px 0 3px;gap:12px}
+#summary .agreement-ring{width:68px;height:68px}
+#summary .agreement-ring::before{inset:6px}
+#summary .agreement-ring strong{font-size:23px}
+#raterPanel{border-top:1px solid #242c31;padding-top:6px}
+#raterRadar{height:clamp(100px,19dvh,152px)}
+#raterPanel .radar-empty{min-height:75px;margin:0;padding:8px}
+#summary .share-preview{border-top:1px solid #242c31}
+#summary .share-control{min-height:40px}
+#summary .stats-actions button{min-height:37px}
+#summary #again{min-height:44px}
+@media(max-height:650px){
+ #summary{gap:4px;padding-top:5px}
+ #summary .leaderboard li{min-height:22px;font-size:12px}
+ #summary .agreement-panel{padding:5px 0 2px}
+ #summary .agreement-ring{width:60px;height:60px}
+ #summary .agreement-ring strong{font-size:21px}
+ #raterRadar{height:clamp(92px,18dvh,117px)}
+ #summary .stats-actions button{min-height:34px}
+ #summary .share-control{min-height:38px}
+}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.38.2</span></h1>
+<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.39.0</span></h1>
 <div class="header-actions"><button id="home" class="text-button home-button" aria-label="Main menu" hidden>←</button><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button><button id="help" class="text-button help-toggle" aria-label="About TraceDrop" aria-haspopup="dialog" title="About TraceDrop">?</button></div>
 </header>
 
@@ -249,23 +276,23 @@
 
 <section id="summary" class="summary" hidden>
 <h2 class="sr-only">Stats</h2>
-<div class="stats-head"><div><strong id="sumRated">0</strong><span>Rated</span></div><div><strong id="sumRt">—</strong><span>Avg. decision</span></div></div>
-<div class="stats-breakdown"><div><strong id="sumGood" class="good">0</strong><span>Good</span></div><div id="okStat"><strong id="sumOK">0</strong><span>OK</span></div><div><strong id="sumBad" class="bad">0</strong><span>Bad</span></div><div id="legacyMissed" hidden><strong id="sumMissed">0</strong><span>Unrated</span></div></div>
+<div id="leaderboardPanel" class="leaderboard">
+<div class="leaderboard-heading"><h3>Leaderboard</h3><span>Traces rated · Demo</span></div>
+<ol aria-label="Demo leaderboard ranked by traces rated"><li><span class="rank">1</span><span id="leaderName0"></span><strong id="leaderScore0"></strong></li>
+<li><span class="rank">2</span><span id="leaderName1"></span><strong id="leaderScore1"></strong></li>
+<li><span class="rank">3</span><span id="leaderName2"></span><strong id="leaderScore2"></strong></li>
+<li><span class="rank">4</span><span id="leaderName3"></span><strong id="leaderScore3"></strong></li>
+<li><span class="rank">5</span><span id="leaderName4"></span><strong id="leaderScore4"></strong></li></ol>
+<p id="leaderPosition" class="share-note" hidden></p>
+</div>
 <div class="agreement-panel">
 <div id="fpRing" class="agreement-ring"><strong id="fpAgreement">—</strong></div>
 <div class="agreement-copy"><strong class="agreement-label">FPViz agreement</strong>
 <p id="fpAgreementDetail" class="agreement-detail"></p>
 <p class="agreement-criteria">Good / bad only</p></div>
 </div>
-<div class="stats-actions"><button id="summaryDownload" class="text-button">CSV</button><button id="resetStats" class="text-button">Reset stats</button><button id="playerId" class="text-button">Player ID</button></div>
-<div class="share-preview">
-<button id="shareStats" class="share-control" aria-pressed="false"><span class="share-copy"><span>Share stats</span><small>Demo only · no data sent</small></span><span class="share-state"><span id="shareStatus">Off</span><span class="share-switch" aria-hidden="true"></span></span></button>
-</div>
-<div class="stats-tabs" aria-label="Stats detail">
-<button id="raterTab" aria-pressed="true" aria-controls="raterPanel">Rater profile</button>
-<button id="leaderTab" aria-pressed="false" aria-controls="leaderboardPanel">Leaderboard</button>
-</div>
 <div id="raterPanel">
+<div class="leaderboard-heading"><h3>Rater profile</h3></div>
 <div id="radarContent" hidden>
 <svg id="raterRadar" viewBox="0 0 350 166" role="img" aria-label="Rater profile radar chart">
 <g id="radarGrid"></g>
@@ -282,15 +309,10 @@
 </div>
 <p id="radarEmpty" class="radar-empty">Rate at least 20 traces, including good and bad, to see your profile.</p>
 </div>
-<div id="leaderboardPanel" class="leaderboard" hidden>
-<div class="leaderboard-heading"><h3>Top 5</h3><span>Traces rated · Demo</span></div>
-<ol aria-label="Demo leaderboard ranked by traces rated"><li><span class="rank">1</span><span id="leaderName0"></span><strong id="leaderScore0"></strong></li>
-<li><span class="rank">2</span><span id="leaderName1"></span><strong id="leaderScore1"></strong></li>
-<li><span class="rank">3</span><span id="leaderName2"></span><strong id="leaderScore2"></strong></li>
-<li><span class="rank">4</span><span id="leaderName3"></span><strong id="leaderScore3"></strong></li>
-<li><span class="rank">5</span><span id="leaderName4"></span><strong id="leaderScore4"></strong></li></ol>
-<p id="leaderPosition" class="share-note" hidden></p>
+<div class="share-preview">
+<button id="shareStats" class="share-control" aria-pressed="false"><span class="share-copy"><span>Share stats</span><small>Demo only · no data sent</small></span><span class="share-state"><span id="shareStatus">Off</span><span class="share-switch" aria-hidden="true"></span></span></button>
 </div>
+<div class="stats-actions"><button id="summaryDownload" class="text-button">CSV</button><button id="resetStats" class="text-button">Reset stats</button><button id="playerId" class="text-button">Player ID</button></div>
 <dialog id="shareDialog" aria-labelledby="shareTitle">
 <h3 id="shareTitle">Share your stats?</h3>
 <p>In a future version, your anonymous trace IDs, ratings, decision times and a random player ID would help improve photometry quality. Your rating total could appear on the leaderboard.</p>
@@ -602,10 +624,9 @@ function renderRaterProfile(rows){
  $('raterRadar').setAttribute('title','Higher = better FPViz metric on traces rated good. Dashed line: FPViz classification on the same snippets. Not a causal weighting or validated personality measure.');
  document.querySelector('.radar-legend span:last-child').style.visibility=hasFP?'visible':'hidden';
 }
-function chooseStatsPanel(showProfile){$('raterTab').setAttribute('aria-pressed',String(showProfile));$('leaderTab').setAttribute('aria-pressed',String(!showProfile));$('raterPanel').hidden=!showProfile;$('leaderboardPanel').hidden=showProfile;}
-$('raterTab').addEventListener('click',()=>chooseStatsPanel(true));$('leaderTab').addEventListener('click',()=>chooseStatsPanel(false));drawRadarGrid();
+drawRadarGrid();
 async function loadFPVizMetrics(){try{const response=await fetch('data/fpviz-metrics.json');if(!response.ok)throw Error('unavailable');const data=await response.json();if(data.engine_commit!==FPVIZ_COMMIT||Object.keys(data.metrics).length!==562)throw Error('invalid');return data.metrics;}catch{return null;}}
-function renderPlayerStats(){const rows=modeRows(playerRows()),c=counts(rows),times=rows.filter(r=>['right','left','ok'].includes(r.outcome)).map(r=>Number(r.reaction_time_ms)).filter(Number.isFinite);$('sumRated').textContent=c.right+c.left+c.ok;$('sumGood').textContent=c.right;$('sumOK').textContent=c.ok;$('okStat').hidden=classicMode();$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('legacyMissed').hidden=!c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('resetStats').disabled=!rows.length;renderAgreement(rows);renderRaterProfile(rows.filter(r=>r.view_mode===viewMode()));renderSharePreview();}
+function renderPlayerStats(){const rows=modeRows(playerRows());$('resetStats').disabled=!playerRows().length;renderAgreement(rows);renderRaterProfile(rows.filter(r=>r.view_mode===viewMode()));renderSharePreview();}
 function openStats(){setPaused(true);show('summary');renderPlayerStats();$('participant').value=session.participant||'';updateStats();}
 function resumeStats(){unlockAudio();const participant=$('participant').value.trim();if(participant!==session.participant){session.completed=true;delete session.pendingMilestone;persist();start(participant);return;}show('game');setPaused(false);}
 function start(participant=session?.participant||''){if(bank.length<BLOCK)return;session={id:uuid(),participant,order:[],windows:[],rows:[],completed:false};persist();show('game');newTrial();}
@@ -697,5 +718,6 @@ Promise.all([loadFPVizScores(),loadFPVizMetrics(),loadRealDualBank(),loadSimBank
 </script>
 </body>
 </html>
+
 
 
