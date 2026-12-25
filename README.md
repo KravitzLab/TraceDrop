@@ -1,5 +1,14 @@
 # TraceDrop
 
+## Matched synthetic bank (v0.33.0)
+
+Replaces the v0.32 factorial simulation sampling bank while retaining existing real data, the 70/20/10 hybrid plan, and previous ratings. The new bank contains 96 clean anchors, 96 intermediate variants, and 48 severe variants (240 total), across eight equally represented perturbation families: white noise, colored noise, motion, reference leakage, baseline drift, bleaching, negative transients, and transient shape. Each matched family changes exactly one simulation parameter from the clean anchor, using the same random seed and independent RNG streams for signal, motion, and noise. Negative-transient and shape variants intentionally change the latent signal; other variants preserve it. Matched variants are spaced apart where possible. The 40/40/20 split describes the design's intended perturbation levels, not validated biological quality labels.
+
+Anchors use smooth rise/decay pulses and low noise; eligibility requires simulated latent recovery correlation at least 0.8, at least eight events, and no more than 0.5% visual clipping. Selection does not use FPViz scores. Entire matched families are retried if an anchor or corrected waveform fails these conditions. The resulting median latent recovery correlations are 0.972, 0.896, and 0.689 for clean, intermediate, and severe variants; ordinary bleaching is often corrected successfully, so severe raw perturbations need not be visibly poor after processing. Three severe traces are unscored by FPViz. Actual synthetic scores, component measurements and recovery correlations remain in the CSV.
+
+New CSV columns record the matched anchor ID, intended severity, actual perturbation family, and the anchor's assigned comparison family. The previous v1 bank and IDs remain available in repository history and existing CSV exports. New trials use unique SIM2 IDs and protocol version 33. See `data/sim2-design.json` and `scripts/generate-simulations-v2.cjs` for reproducibility; run with the same pinned FPViz engine as v1.
+
+
 ## Hybrid protocol (v0.32.0)
 
 New trials are a blinded mix of real and synthetic two-minute processed waveforms. The first ten trials after upgrading or starting a session are eight simulated and two real. Subsequent shuffled ten-trial blocks target seven simulated trials, two real trials and one delayed repeat of a previously decisive, new trial at least ten trials earlier. Repeats are limited to one deliberate repeat per original snippet in the current session. If no repeat is eligible, a simulated trial fills the slot. Each source samples previously unseen two-minute windows for that participant on this device until exhausted, after which recycled trials are marked separately. Pending unplayed legacy trials are replaced on upgrade, but completed ratings and CSV history are preserved.
