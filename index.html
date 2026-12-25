@@ -172,12 +172,27 @@
 .skip-choice:hover:not(:disabled){background:#29343a}
 .response-flash{z-index:1}
 @media(max-height:580px){.lane{height:calc(100dvh - 175px);min-height:155px}.choice{min-height:44px}.recording-status{min-height:23px}}
+
+/* Keep both signals and all three choices in one compact viewing area. */
+#game .board{flex:none;height:clamp(195px,38dvh,286px);margin-top:auto}
+#game .lane{height:auto;min-height:0;flex:1}
+#game .actions{margin-bottom:auto;padding-top:12px}
+#game .recording-status{min-height:0}
+#game .game-meta{min-height:36px}
+#game .pause-overlay{gap:8px;padding:10px}
+#game .pause-overlay h2{font-size:22px;margin:0}
+#game .pause-overlay .agreement-ring{width:68px;height:68px}
+#game .pause-overlay .agreement-ring::before{inset:6px}
+#game .pause-overlay .agreement-ring strong{font-size:25px}
+#game .pause-overlay .primary{min-height:42px}
+.stats-breakdown:has(#legacyMissed:not([hidden])){grid-template-columns:repeat(4,1fr)}
+@media(max-height:440px){#game .board{height:clamp(148px,43dvh,200px)}#game .actions{padding-top:6px}}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.35.0</span></h1>
+<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.36.0</span></h1>
 <div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button><button id="help" class="text-button help-toggle" aria-label="About TraceDrop" aria-haspopup="dialog" title="About TraceDrop">?</button></div>
 </header>
 
@@ -186,14 +201,14 @@
 <h2 class="game-title">TRACE<span>DROP</span></h2>
 <div id="titleArt" class="start-art" aria-hidden="true"><canvas id="titleWave0" class="title-wave wave-back"></canvas><canvas id="titleWave1" class="title-wave wave-main"></canvas><canvas id="titleWave2" class="title-wave wave-front"></canvas></div>
 
-<p class="calibration-cue">Watch simulated fluorescence + UV.</p>
+
 <button id="go" class="primary go-button" disabled>GO</button>
 <p id="loadStatus" class="smalltext" role="status">Loading traces…</p>
 </div>
 </section>
 
 <section id="game" hidden>
-<div class="game-meta"><span class="recording-label">SIMULATED · 4× SPEED</span><button id="stats" class="text-button stats-button">Stats</button><button id="pause" class="text-button" aria-label="Pause">Ⅱ</button></div>
+<div class="game-meta"><span class="recording-label">SIMULATED</span><button id="stats" class="text-button stats-button">Stats</button><button id="pause" class="text-button" aria-label="Pause">Ⅱ</button></div>
 <div class="board" id="board" aria-label="Simulated photometry recording">
 <div class="timerTrack"><div id="timerBar"></div></div>
 <div id="lane" class="lane">
@@ -205,12 +220,12 @@
 </article>
 </div>
 <div id="milestone" class="milestone" role="status" aria-live="polite" hidden><span id="milestoneNumber"></span><strong id="milestoneMessage"></strong></div>
-<div id="pauseOverlay" class="pause-overlay" hidden><h2>Paused</h2><div class="pause-agreement"><div id="pauseRing" class="agreement-ring"><strong id="pauseAgreement">—</strong></div><span>FPViz agreement · live view</span><small id="pauseAgreementDetail"></small></div><button id="resume" class="primary">RESUME</button></div>
+<div id="pauseOverlay" class="pause-overlay" hidden><h2>Paused</h2><div class="pause-agreement"><div id="pauseRing" class="agreement-ring"><strong id="pauseAgreement">—</strong></div><span>FPViz agreement</span><small id="pauseAgreementDetail"></small></div><button id="resume" class="primary">RESUME</button></div>
 </div>
-<div class="recording-status"><span id="recordingState" class="live-dot">● Recording</span><span id="timer">0:00 / 2:00</span></div>
+<div class="recording-status sr-only"><span id="recordingState" class="live-dot">● Recording</span><span id="timer">0:00 / 2:00</span></div>
 <div class="actions">
 <button id="good" class="choice good-choice">GOOD</button>
-<button id="skip" class="choice skip-choice">SKIP</button>
+<button id="ok" class="choice skip-choice">OK</button>
 <button id="bad" class="choice bad-choice">BAD</button>
 </div>
 <p class="sr-only" role="status" id="announce"></p>
@@ -219,12 +234,12 @@
 <section id="summary" class="summary" hidden>
 <h2 class="sr-only">Stats</h2>
 <div class="stats-head"><div><strong id="sumRated">0</strong><span>Rated</span></div><div><strong id="sumRt">—</strong><span>Avg. decision</span></div></div>
-<div class="stats-breakdown"><div><strong id="sumGood" class="good">0</strong><span>Good</span></div><div><strong id="sumBad" class="bad">0</strong><span>Bad</span></div><div><strong id="sumMissed">0</strong><span>Skipped / missed</span></div></div>
+<div class="stats-breakdown"><div><strong id="sumGood" class="good">0</strong><span>Good</span></div><div><strong id="sumOK">0</strong><span>OK</span></div><div><strong id="sumBad" class="bad">0</strong><span>Bad</span></div><div id="legacyMissed" hidden><strong id="sumMissed">0</strong><span>Unrated</span></div></div>
 <div class="agreement-panel">
 <div id="fpRing" class="agreement-ring"><strong id="fpAgreement">—</strong></div>
-<div class="agreement-copy"><strong class="agreement-label">FPViz agreement · live view</strong>
+<div class="agreement-copy"><strong class="agreement-label">FPViz agreement</strong>
 <p id="fpAgreementDetail" class="agreement-detail"></p>
-<p class="agreement-criteria">80+ good · &lt;80 bad</p></div>
+<p class="agreement-criteria">Good / bad only</p></div>
 </div>
 <div class="stats-actions"><button id="summaryDownload" class="text-button">CSV</button><button id="resetStats" class="text-button">Reset stats</button><button id="playerId" class="text-button">Player ID</button></div>
 <div class="share-preview">
@@ -272,13 +287,10 @@
 </section>
 <dialog id="helpDialog" aria-labelledby="helpTitle">
 <h3 id="helpTitle">What is TraceDrop?</h3>
-<p>Watch a simulated two-minute photometry recording. Green is fluorescence; purple is UV/reference. Both channels are shown as percent change from their nominal baseline, using the same vertical scale. New samples arrive from the right at 4× speed; after 30 seconds the full recording stays visible.</p>
-<div class="help-rules"><span class="good">Good (G)</span><span class="muted">Skip (S)</span><span class="bad">Bad (B)</span></div>
-<p>Choose whenever you feel ready. There is no time limit. Noise, motion, reference contamination, drift, bleaching and transient properties vary systematically. Occasional repeats measure consistency. Skip means you chose not to rate; it is not counted against FPViz agreement.</p>
-<p>FPViz scores are calculated from the corresponding full processed recording, not the partial raw channels you may have viewed. Past ratings remain in totals and CSV; agreement and rater profile use only live-view ratings. Protocol 35 identifies the new viewing method.</p>
-<p>The goal is to understand how people judge signal quality and improve automated photometry quality control.</p>
-<p>See FPViz agreement and your rater profile in Stats. The radar compares your good/bad decisions with FPViz on five quality features. Further out means you favor better values on that feature; the midpoint means no association. FPViz is experimental, not a ground-truth answer key.</p>
-<p class="help-note">Ratings stay on this device. Sharing and the leaderboard are currently demos.</p>
+<p>Rate simulated photometry: fluorescence (green) and UV (purple). Two minutes play at 4× speed, then remain visible. Decide at any time.</p>
+<div class="help-rules"><span class="good">Good (G)</span><span class="muted">OK (O)</span><span class="bad">Bad (B)</span></div>
+<p>Your ratings help improve automated quality control. FPViz agreement compares good and bad decisions against its experimental 80-point cutoff; OK is neutral and excluded. The rater profile uses good/bad ratings from the live viewer.</p>
+<p class="help-note">Ratings stay on this device. Sharing and leaderboard are demos.</p>
 <button id="helpClose" class="primary" autofocus>GOT IT</button>
 </dialog>
 </main>
@@ -293,13 +305,13 @@ const FEEDBACK_PREF='tracedrop-feedback';let feedbackEnabled=true,audioCtx=null;
 try{feedbackEnabled=localStorage.getItem(FEEDBACK_PREF)!=='off';}catch{}
 function syncFeedback(){const b=$('feedback');b.setAttribute('aria-pressed',String(feedbackEnabled));b.setAttribute('aria-label',feedbackEnabled?'Sound and vibration on':'Sound and vibration off');}
 function unlockAudio(){if(!feedbackEnabled)return null;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});return audioCtx;}catch{return null;}}
-function swipeFeedback(outcome){if(!feedbackEnabled)return;try{navigator.vibrate?.(18);}catch{}const ctx=unlockAudio();if(!ctx)return;const play=()=>{try{const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(outcome==='right'?850:650,t);o.frequency.exponentialRampToValueAtTime(outcome==='right'?1400:350,t+.045);g.gain.setValueAtTime(.075,t);g.gain.exponentialRampToValueAtTime(.001,t+.045);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.05);}catch{}};if(ctx.state==='running')play();else ctx.resume().then(play).catch(()=>{});}
+function swipeFeedback(outcome){if(!feedbackEnabled)return;try{navigator.vibrate?.(18);}catch{}const ctx=unlockAudio();if(!ctx)return;const play=()=>{try{const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(outcome==='right'?850:outcome==='ok'?720:650,t);o.frequency.exponentialRampToValueAtTime(outcome==='right'?1400:outcome==='ok'?720:350,t+.045);g.gain.setValueAtTime(.075,t);g.gain.exponentialRampToValueAtTime(.001,t+.045);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.05);}catch{}};if(ctx.state==='running')play();else ctx.resume().then(play).catch(()=>{});}
 const cheers=["This counts as lab work.","Reviewer 2 is taking notes.","Your thumbs have tenure.","Your PI owes you a coffee.","The mice salute you.","You could have been answering emails.","Look at you, doing statistics with your thumb.","Lab meeting just got shorter.","No pipettes were harmed.","Somewhere, a spreadsheet is getting nervous.","Finally, a productive use of screen time.","Put that on your CV."];
 function milestoneChime(){if(!feedbackEnabled)return;const ctx=unlockAudio();if(!ctx)return;const play=()=>{try{const t=ctx.currentTime;[523.25,659.25,783.99,1046.50].forEach((hz,i)=>{const start=t+i*.13,o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(hz,start);g.gain.setValueAtTime(.001,start);g.gain.exponentialRampToValueAtTime(.09,start+.015);g.gain.exponentialRampToValueAtTime(.001,start+.22);o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+.23);});}catch{}};if(ctx.state==='running')play();else ctx.resume().then(play).catch(()=>{});}
 function milestoneFor(total){return total>0&&total%MILESTONE_STEP===0?{total,message:cheers[(Math.floor(total/MILESTONE_STEP)-1)%cheers.length]}:null;}
 function resetRecords(){try{const records=JSON.parse(localStorage.getItem(STATS_RESET)||'[]');return new Map(Array.isArray(records)?records:[]);}catch{return new Map();}}
 function playerRows(){const baseline=new Map(resetRecords().get(session.participant)||[]);return allSessions().filter(s=>s.participant===session.participant).flatMap(s=>s.rows.slice(baseline.get(s.id)||0));}
-function lifetimeRatings(){const c=counts(playerRows());return c.right+c.left;}
+function lifetimeRatings(){const c=counts(playerRows());return c.right+c.left+c.ok;}
 function resetPlayerStats(){if(!session||!confirm('Reset this player’s totals and reward milestones? Your recorded ratings and CSV history will be kept.'))return;const records=resetRecords();records.set(session.participant,allSessions().filter(s=>s.participant===session.participant).map(s=>[s.id,s.rows.length]));try{localStorage.setItem(STATS_RESET,JSON.stringify([...records]));}catch{alert('Could not save the reset. Your existing stats have been kept.');return;}renderPlayerStats();}
 function showMilestone(m){active=false;paused=false;$('game').hidden=false;$('card').hidden=true;$('pauseOverlay').hidden=true;setChoices(true);$('milestoneNumber').textContent=m.total+' ratings!';$('milestoneMessage').textContent=m.message;$('milestone').hidden=false;milestoneChime();clearTimeout(nextTimer);nextTimer=setTimeout(continueMilestone,3000);}
 function continueMilestone(){if(!session?.pendingMilestone)return;delete session.pendingMilestone;persist();$('milestone').hidden=true;newTrial();}
@@ -328,7 +340,7 @@ function diverseOrder(excluded=[]){
 function makeWindows(n=BLOCK){return Array.from({length:n},()=>({start_s:90,duration_s:120}));}
 function windowOf(s,i){return s.windows?.[i]||{start_s:0,duration_s:300};}
 
-const PROTOCOL_VERSION='35', RENDERER='live-dual-nominal-pct-v1', PLAYBACK_RATE=4, STREAM_DURATION=120, VIEW_HISTORY=30, STREAM_HZ=10, STREAM_N=1200;
+const PROTOCOL_VERSION='36', RENDERER='live-dual-compact-pct-v2', PLAYBACK_RATE=4, STREAM_DURATION=120, VIEW_HISTORY=30, STREAM_HZ=10, STREAM_N=1200;
 const STREAM_CSV=['view_mode','decision','playback_rate','recording_seconds_seen','recording_complete','viewport_history_s','display_scale_min_pct','display_scale_max_pct'];
 const DISPLAY_CSV=['display_renderer','display_normalization','display_center','display_divisor','display_min','display_max','display_n','display_clipped_fraction','display_flat'];
 let currentDisplay=null;
@@ -389,7 +401,7 @@ function hybridSlot(s){
 function eligibleRepeat(s){
  const recent=new Set(s.rows.slice(-9).map(r=>r.trace_id)),done=new Set(s.rows.filter(r=>r.view_mode==='live_dual'&&r.trial_type==='repeat').map(r=>r.trace_id));
  const seen=new Set(),candidate=[];
- for(let i=s.hybrid.start;i<s.rows.length-9;i++){const r=s.rows[i];if(!['right','left'].includes(r.outcome)||r.trial_type!=='new'||recent.has(r.trace_id)||done.has(r.trace_id)||seen.has(r.trace_id))continue;seen.add(r.trace_id);candidate.push({id:r.trace_id,trial:i+1});}
+ for(let i=s.hybrid.start;i<s.rows.length-9;i++){const r=s.rows[i];if(!['right','left','ok'].includes(r.outcome)||r.trial_type!=='new'||recent.has(r.trace_id)||done.has(r.trace_id)||seen.has(r.trace_id))continue;seen.add(r.trace_id);candidate.push({id:r.trace_id,trial:i+1});}
  return shuffle(candidate)[0]||null;
 }
 function previousFor(s,id){
@@ -423,12 +435,12 @@ function hybridFields(row){
  return [source,row.trial_type||'legacy',row.planned_source||'',row.repeat_of_session_id||'',row.repeat_of_trial??'',row.repeat_lag_trials??'',meta?(meta.model||SIM_VERSION):'',meta?.seed??'',meta?.design_block??'',meta?.fit_retry??'',meta?(meta.normalization||'whole_window_z'):'',...SIM_FACTORS.map(k=>meta?.params?.[k]??''),meta?.realized_transients??'',meta?.realized_motion_events??'',meta?.ground_truth_r??'',meta?.display_clipped_fraction??'',...Array.from({length:5},(_,i)=>metrics[i]??''),meta?.anchor_id||'',meta?.severity||'',meta?.perturbation_family||'',meta?.matched_family||''];
 }
 
-function counts(rows){return {right:rows.filter(r=>r.outcome==='right').length,left:rows.filter(r=>r.outcome==='left').length,no_response:rows.filter(r=>r.outcome==='no_response'||r.outcome==='skip').length};}
+function counts(rows){return {right:rows.filter(r=>r.outcome==='right').length,left:rows.filter(r=>r.outcome==='left').length,ok:rows.filter(r=>r.outcome==='ok').length,no_response:rows.filter(r=>r.outcome==='no_response'||r.outcome==='skip').length};}
 function fpScore(row){const duration=row.snippet_duration_s??300,start=row.snippet_start_s??0;if(!centeredWindow(row.trace_id,start,duration))return {score:null,status:'unavailable'};const item=row.simulation&&Object.hasOwn(row.simulation,'score')?{'120':row.simulation.score}:fpScores?.[row.trace_id];if(!item||!Object.hasOwn(item,String(duration)))return {score:null,status:'unavailable'};const score=item[duration];return Number.isFinite(score)?{score,status:score>=FPVIZ_THRESHOLD?'good':'bad'}:{score:null,status:'unscored'};}
 function fpAgreement(row,fp=fpScore(row)){if(!['good','bad'].includes(fp.status)||!['left','right'].includes(row.outcome))return null;return (row.outcome==='right')===(fp.status==='good');}
 function agreementStats(rows){let rated=0,compared=0,matched=0,unscored=0,unavailable=0;for(const row of rows){if(!['left','right'].includes(row.outcome))continue;rated++;const fp=fpScore(row),agree=fpAgreement(row,fp);if(agree===null){if(fp.status==='unscored')unscored++;else unavailable++;continue;}compared++;if(agree)matched++;}return {rated,compared,matched,unscored,unavailable,percent:compared?Math.round(100*matched/compared):null};}
 function renderAgreement(rows=playerRows()){const a=agreementStats(rows.filter(r=>r.view_mode==='live_dual')),value=a.percent===null?'—':a.percent+'%',detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(a.unscored?' · '+a.unscored+' unscored':'')+(a.unavailable?' · '+a.unavailable+' unavailable':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥80 good; <80 bad; '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
-function rowFor(id,outcome,elapsed,input){const w=currentWindow,t=simById.get(id);const simulation=t?{model:SIM_VERSION,normalization:'whole_window_z',score:t.score,metrics:t.metrics,seed:t.seed,design_block:t.design_block,fit_retry:t.fit_retry,anchor_id:t.anchor_id,severity:t.severity,perturbation_family:t.perturbation_family,matched_family:t.matched_family,params:t.params,realized_transients:t.realized_transients,realized_motion_events:t.realized_motion_events,ground_truth_r:t.ground_truth_r,display_clipped_fraction:t.display_clipped_fraction}:null;return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:PROTOCOL_VERSION,display:{...currentDisplay.metadata},timeout_ms:'',view_mode:'live_dual',decision:outcome==='right'?'good':outcome==='left'?'bad':'skip',playback_rate:PLAYBACK_RATE,recording_seconds_seen:currentDisplay.seen,recording_complete:currentDisplay.seen>=STREAM_DURATION,viewport_history_s:currentDisplay.seen>=STREAM_DURATION?STREAM_DURATION:VIEW_HISTORY,display_scale_min_pct:currentDisplay.min,display_scale_max_pct:currentDisplay.max,snippet_start_s:w.start_s,snippet_duration_s:w.duration_s,snippet_id:id+':'+w.start_s+'-'+(w.start_s+w.duration_s),source_type:w.source_type||sourceOf(id),trial_type:w.trial_type||'legacy',planned_source:w.planned_source||'',repeat_of_session_id:w.repeat_of_session_id||'',repeat_of_trial:w.repeat_of_trial??'',repeat_lag_trials:w.repeat_lag_trials??'',...(simulation?{simulation}:{})};}
+function rowFor(id,outcome,elapsed,input){const w=currentWindow,t=simById.get(id);const simulation=t?{model:SIM_VERSION,normalization:'whole_window_z',score:t.score,metrics:t.metrics,seed:t.seed,design_block:t.design_block,fit_retry:t.fit_retry,anchor_id:t.anchor_id,severity:t.severity,perturbation_family:t.perturbation_family,matched_family:t.matched_family,params:t.params,realized_transients:t.realized_transients,realized_motion_events:t.realized_motion_events,ground_truth_r:t.ground_truth_r,display_clipped_fraction:t.display_clipped_fraction}:null;return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:PROTOCOL_VERSION,display:{...currentDisplay.metadata},timeout_ms:'',view_mode:'live_dual',decision:outcome==='right'?'good':outcome==='left'?'bad':outcome==='ok'?'ok':'skip',playback_rate:PLAYBACK_RATE,recording_seconds_seen:currentDisplay.seen,recording_complete:currentDisplay.seen>=STREAM_DURATION,viewport_history_s:currentDisplay.seen>=STREAM_DURATION?STREAM_DURATION:VIEW_HISTORY,display_scale_min_pct:currentDisplay.min,display_scale_max_pct:currentDisplay.max,snippet_start_s:w.start_s,snippet_duration_s:w.duration_s,snippet_id:id+':'+w.start_s+'-'+(w.start_s+w.duration_s),source_type:w.source_type||sourceOf(id),trial_type:w.trial_type||'legacy',planned_source:w.planned_source||'',repeat_of_session_id:w.repeat_of_session_id||'',repeat_of_trial:w.repeat_of_trial??'',repeat_lag_trials:w.repeat_lag_trials??'',...(simulation?{simulation}:{})};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id','fpviz_score','fpviz_prediction','fpviz_agrees','fpviz_good_at_least','fpviz_bad_below','fpviz_engine_commit',...HYBRID_CSV,...DISPLAY_CSV,...STREAM_CSV];return [headers.join(','),...s.rows.map((r,i)=>{const fp=fpScore(r),agree=fpAgreement(r,fp);return [s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms??10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300',fp.score??'',fp.status,agree===null?'':agree?'yes':'no',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_COMMIT:'',...hybridFields(r),...DISPLAY_CSV.map(key=>r.display?.[key]??''),...STREAM_CSV.map(key=>r[key]??'')].map(csvCell).join(',')})].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
@@ -440,7 +452,7 @@ function updateStats(){$('summaryDownload').disabled=!allSessions().some(s=>s.ro
 function elapsed(now=performance.now()){return Math.max(0,accumulated+(paused?0:now-startedAt));}
 function formatClock(sec){const n=Math.floor(sec);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
 function displayTime(ms){const seen=Math.min(STREAM_DURATION,ms/1000*PLAYBACK_RATE);$('timer').textContent=formatClock(seen)+' / 2:00';$('timerBar').style.transform='scaleX('+seen/STREAM_DURATION+')';$('recordingState').textContent=seen>=STREAM_DURATION?'Recording complete':'● Recording';}
-function setChoices(disabled){for(const id of ['good','skip','bad'])$(id).disabled=disabled;}
+function setChoices(disabled){for(const id of ['good','ok','bad'])$(id).disabled=disabled;}
 // Clean synthetic anchors, used only as title artwork.
 const TITLE_WINDOWS=Array.from({length:15},(_,i)=>['SIM2'+String(1+i*6).padStart(3,'0')+'0',120]),titleIndices=[0,1,2];
 function drawTitleWave(index){
@@ -493,19 +505,19 @@ function draw(ms=elapsed()){
  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
  const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  const d=currentDisplay,full=d.seen>=STREAM_DURATION,history=full?STREAM_DURATION:VIEW_HISTORY,end=full?STREAM_DURATION:d.seen,start=end-history;
- const left=3,right=w-3,pw=right-left,ph=(h-25)/2,scale=d.max-d.min;
+ const left=3,right=w-3,pw=right-left,ph=h/2,scale=d.max-d.min;
  const x=t=>left+(t-start)/history*pw;
  const minLabel=(d.min>0?'+':'')+d.min,maxLabel=(d.max>0?'+':'')+d.max;
- for(const [index,label,color,values] of [[0,'Fluorescence','#4de6a0',d.fluorescence],[1,'UV / reference','#b49aff',d.uvReference]]){
-  const top=index*ph+30,bottom=(index+1)*ph-8,y=v=>bottom-(v-d.min)/scale*(bottom-top);
-  ctx.font='600 12px system-ui';ctx.fillStyle=color;ctx.textAlign='left';ctx.fillText(label,5,index*ph+18);
-  ctx.textAlign='right';ctx.fillStyle='#829198';ctx.font='10px system-ui';ctx.fillText(minLabel+' to '+maxLabel+'%',right,index*ph+18);
+ for(const [index,label,color,values] of [[0,'Fluorescence','#4de6a0',d.fluorescence],[1,'UV','#b49aff',d.uvReference]]){
+  const top=index*ph+22,bottom=(index+1)*ph-3,y=v=>bottom-(v-d.min)/scale*(bottom-top);
+  ctx.font='600 12px system-ui';ctx.fillStyle=color;ctx.textAlign='left';ctx.fillText(label,5,index*ph+13);
+  if(index===0){ctx.textAlign='right';ctx.fillStyle='#829198';ctx.font='10px system-ui';ctx.fillText(minLabel+'…'+maxLabel+'%',right,13);}
   if(d.min<=0&&d.max>=0){ctx.strokeStyle='#253039';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,y(0));ctx.lineTo(right,y(0));ctx.stroke();}
   ctx.save();ctx.beginPath();ctx.rect(left,top,pw,bottom-top);ctx.clip();ctx.strokeStyle=color;ctx.lineWidth=1.35;ctx.lineJoin='round';ctx.beginPath();
   const first=Math.max(0,Math.ceil(start*STREAM_HZ));for(let i=first;i<d.shown;i++){const xx=x(i/STREAM_HZ),yy=y(values[i]);if(i===first)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}ctx.stroke();ctx.restore();
-  if(index===0){ctx.strokeStyle='#242c31';ctx.beginPath();ctx.moveTo(left,ph);ctx.lineTo(right,ph);ctx.stroke();}
+
  }
- ctx.font='10px system-ui';ctx.fillStyle='#829198';ctx.textAlign='left';if(start>=0)ctx.fillText(formatClock(start),left,h-8);ctx.textAlign='right';ctx.fillText(formatClock(end),right,h-8);
+
 }
 function tick(now,g){if(!active||paused||g!==generation)return;const ms=elapsed(now);draw(ms);displayTime(ms);if(currentDisplay.seen<STREAM_DURATION)raf=requestAnimationFrame(n=>tick(n,g));}
 
@@ -524,8 +536,8 @@ function showFloatingReaction(outcome){if(outcome!=='right'&&outcome!=='left')re
 function finish(outcome,input,ms=elapsed()){if(!active||paused)return;active=false;cancelAnimationFrame(raf);generation++;
 // Record samples actually revealed, not samples that would have arrived since the last rendered frame.
 const row=rowFor(trace.trace_id,outcome,ms,input);row.rated_at_utc=new Date().toISOString();session.rows.push(row);
-const decisive=outcome==='right'||outcome==='left',milestone=decisive?milestoneFor(lifetimeRatings()):null;if(decisive)swipeFeedback(outcome);if(milestone)session.pendingMilestone=milestone;persist();updateStats();
-$('announce').textContent=outcome==='right'?'Good trace recorded':outcome==='left'?'Bad trace recorded':'Skipped';setChoices(true);
+const decisive=outcome==='right'||outcome==='left',milestone=milestoneFor(lifetimeRatings());swipeFeedback(outcome);if(milestone)session.pendingMilestone=milestone;persist();updateStats();
+$('announce').textContent=outcome==='right'?'Good trace recorded':outcome==='left'?'Bad trace recorded':'OK trace recorded';setChoices(true);
 if(decisive)$('lastResponse').className='response-flash '+outcome;
 nextTimer=setTimeout(()=>{if(paused)return;if(milestone)showMilestone(milestone);else newTrial();},180);}
 function respond(outcome,input){if(active&&!paused)finish(outcome,input,elapsed());}
@@ -578,7 +590,7 @@ function renderRaterProfile(rows){
 function chooseStatsPanel(showProfile){$('raterTab').setAttribute('aria-pressed',String(showProfile));$('leaderTab').setAttribute('aria-pressed',String(!showProfile));$('raterPanel').hidden=!showProfile;$('leaderboardPanel').hidden=showProfile;}
 $('raterTab').addEventListener('click',()=>chooseStatsPanel(true));$('leaderTab').addEventListener('click',()=>chooseStatsPanel(false));drawRadarGrid();
 async function loadFPVizMetrics(){try{const response=await fetch('data/fpviz-metrics.json');if(!response.ok)throw Error('unavailable');const data=await response.json();if(data.engine_commit!==FPVIZ_COMMIT||Object.keys(data.metrics).length!==562)throw Error('invalid');return data.metrics;}catch{return null;}}
-function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.filter(r=>['right','left'].includes(r.outcome)).map(r=>Number(r.reaction_time_ms)).filter(Number.isFinite);$('sumRated').textContent=c.right+c.left;$('sumGood').textContent=c.right;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('resetStats').disabled=!rows.length;renderAgreement(rows);renderRaterProfile(rows.filter(r=>r.view_mode==='live_dual'));renderSharePreview();}
+function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.filter(r=>['right','left','ok'].includes(r.outcome)).map(r=>Number(r.reaction_time_ms)).filter(Number.isFinite);$('sumRated').textContent=c.right+c.left+c.ok;$('sumGood').textContent=c.right;$('sumOK').textContent=c.ok;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('legacyMissed').hidden=!c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('resetStats').disabled=!rows.length;renderAgreement(rows);renderRaterProfile(rows.filter(r=>r.view_mode==='live_dual'));renderSharePreview();}
 function openStats(){setPaused(true);show('summary');renderPlayerStats();$('participant').value=session.participant||'';updateStats();}
 function resumeStats(){unlockAudio();const participant=$('participant').value.trim();if(participant!==session.participant){session.completed=true;delete session.pendingMilestone;persist();start(participant);return;}show('game');setPaused(false);}
 function start(participant=session?.participant||''){if(bank.length<BLOCK)return;session={id:uuid(),participant,order:[],windows:[],rows:[],completed:false};persist();show('game');newTrial();}
@@ -589,8 +601,8 @@ let resumeAfterHelp=false;
 function openHelp(){const dialog=$('helpDialog');if(dialog.open)return;resumeAfterHelp=!$('game').hidden&&!!session&&!paused;if(resumeAfterHelp)setPaused(true);dialog.showModal();}
 function closeHelp(){const resume=resumeAfterHelp;resumeAfterHelp=false;if(resume&&!document.hidden&&!$('game').hidden&&paused)setPaused(false);}
 $('help').addEventListener('click',openHelp);$('helpClose').addEventListener('click',()=>$('helpDialog').close());$('helpDialog').addEventListener('close',closeHelp);
-$('bad').addEventListener('click',()=>respond('left','button'));$('good').addEventListener('click',()=>respond('right','button'));$('skip').addEventListener('click',()=>respond('skip','button'));$('pause').addEventListener('click',()=>{if(paused)unlockAudio();setPaused(!paused);});$('resume').addEventListener('click',()=>{unlockAudio();setPaused(false);});$('stats').addEventListener('click',openStats);$('again').addEventListener('click',resumeStats);$('summaryDownload').addEventListener('click',()=>download(true));$('resetStats').addEventListener('click',resetPlayerStats);$('shareStats').addEventListener('click',()=>{if(sharePreviewEnabled())setSharePreview(false);else $('shareDialog').showModal();});$('shareConfirm').addEventListener('click',()=>{$('shareDialog').close();setSharePreview(true);});$('shareCancel').addEventListener('click',()=>$('shareDialog').close());let playerDraft='';$('playerId').addEventListener('click',()=>{playerDraft=$('participant').value;$('playerDialog').showModal();});$('playerIdDone').addEventListener('click',()=>$('playerDialog').close());function cancelPlayerId(){$('participant').value=playerDraft;$('playerDialog').close();}$('playerIdCancel').addEventListener('click',cancelPlayerId);$('playerDialog').addEventListener('cancel',()=>{$('participant').value=playerDraft;});
-document.addEventListener('keydown',e=>{if(e.repeat||!active||paused||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea'))return;const outcome={g:'right',b:'left',s:'skip'}[e.key.toLowerCase()];if(outcome){e.preventDefault();respond(outcome,'keyboard');}});
+$('bad').addEventListener('click',()=>respond('left','button'));$('good').addEventListener('click',()=>respond('right','button'));$('ok').addEventListener('click',()=>respond('ok','button'));$('pause').addEventListener('click',()=>{if(paused)unlockAudio();setPaused(!paused);});$('resume').addEventListener('click',()=>{unlockAudio();setPaused(false);});$('stats').addEventListener('click',openStats);$('again').addEventListener('click',resumeStats);$('summaryDownload').addEventListener('click',()=>download(true));$('resetStats').addEventListener('click',resetPlayerStats);$('shareStats').addEventListener('click',()=>{if(sharePreviewEnabled())setSharePreview(false);else $('shareDialog').showModal();});$('shareConfirm').addEventListener('click',()=>{$('shareDialog').close();setSharePreview(true);});$('shareCancel').addEventListener('click',()=>$('shareDialog').close());let playerDraft='';$('playerId').addEventListener('click',()=>{playerDraft=$('participant').value;$('playerDialog').showModal();});$('playerIdDone').addEventListener('click',()=>$('playerDialog').close());function cancelPlayerId(){$('participant').value=playerDraft;$('playerDialog').close();}$('playerIdCancel').addEventListener('click',cancelPlayerId);$('playerDialog').addEventListener('cancel',()=>{$('participant').value=playerDraft;});
+document.addEventListener('keydown',e=>{if(e.repeat||!active||paused||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea'))return;const outcome={g:'right',b:'left',o:'ok'}[e.key.toLowerCase()];if(outcome){e.preventDefault();respond(outcome,'keyboard');}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('game').hidden&&session)setPaused(true);});
 new ResizeObserver(()=>{if(trace&&active&&!$('game').hidden){draw(elapsed());}}).observe($('lane'));
 new ResizeObserver(drawTitleArt).observe($('titleArt'));
@@ -630,4 +642,5 @@ Promise.all([loadFPVizScores(),loadFPVizMetrics(),loadSimBank()]).then(([scores,
 </script>
 </body>
 </html>
+
 
