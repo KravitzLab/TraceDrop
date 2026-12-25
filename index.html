@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Watch and rate simulated fluorescence and UV photometry recordings.">
+<meta name="description" content="Watch and rate real fluorescence and UV photometry recordings.">
 <title>TraceDrop</title>
 <style>
 :root{color-scheme:dark;--bg:#090d10;--green:#4de6a0;--red:#ff6d69;--muted:#7d8a91;--white:#edf2f4;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
@@ -192,7 +192,7 @@
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.36.0</span></h1>
+<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.37.0</span></h1>
 <div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button><button id="help" class="text-button help-toggle" aria-label="About TraceDrop" aria-haspopup="dialog" title="About TraceDrop">?</button></div>
 </header>
 
@@ -208,21 +208,21 @@
 </section>
 
 <section id="game" hidden>
-<div class="game-meta"><span class="recording-label">SIMULATED</span><button id="stats" class="text-button stats-button">Stats</button><button id="pause" class="text-button" aria-label="Pause">Ⅱ</button></div>
-<div class="board" id="board" aria-label="Simulated photometry recording">
+<div class="game-meta"><span class="recording-label">REAL · 5 MIN</span><button id="stats" class="text-button stats-button">Stats</button><button id="pause" class="text-button" aria-label="Pause">Ⅱ</button></div>
+<div class="board" id="board" aria-label="Real photometry recording">
 <div class="timerTrack"><div id="timerBar"></div></div>
 <div id="lane" class="lane">
 <div id="lastResponse" class="response-flash" aria-hidden="true"></div>
 <div id="floatingReactions" class="floating-reactions" aria-hidden="true"></div>
 <div class="drop-line"></div>
-<article id="card" class="trace-card" aria-label="Simulated dual-channel recording">
-<canvas id="traceCanvas" role="img" aria-label="Simulated fluorescence and UV, scrolling from right to left"></canvas>
+<article id="card" class="trace-card" aria-label="Real dual-channel recording">
+<canvas id="traceCanvas" role="img" aria-label="Real fluorescence and UV, scrolling from right to left"></canvas>
 </article>
 </div>
 <div id="milestone" class="milestone" role="status" aria-live="polite" hidden><span id="milestoneNumber"></span><strong id="milestoneMessage"></strong></div>
 <div id="pauseOverlay" class="pause-overlay" hidden><h2>Paused</h2><div class="pause-agreement"><div id="pauseRing" class="agreement-ring"><strong id="pauseAgreement">—</strong></div><span>FPViz agreement</span><small id="pauseAgreementDetail"></small></div><button id="resume" class="primary">RESUME</button></div>
 </div>
-<div class="recording-status sr-only"><span id="recordingState" class="live-dot">● Recording</span><span id="timer">0:00 / 2:00</span></div>
+<div class="recording-status sr-only"><span id="recordingState" class="live-dot">● Recording</span><span id="timer">0:00 / 5:00</span></div>
 <div class="actions">
 <button id="good" class="choice good-choice">GOOD</button>
 <button id="ok" class="choice skip-choice">OK</button>
@@ -287,9 +287,9 @@
 </section>
 <dialog id="helpDialog" aria-labelledby="helpTitle">
 <h3 id="helpTitle">What is TraceDrop?</h3>
-<p>Rate simulated photometry: fluorescence (green) and UV (purple). Two minutes play at 4× speed, then remain visible. Decide at any time.</p>
+<p>Rate real photometry: fluorescence (green) and UV (purple). Five minutes play at 4× speed, then remain visible. Signals are shown as percent change from each channel’s first-five-second median. Decide at any time.</p>
 <div class="help-rules"><span class="good">Good (G)</span><span class="muted">OK (O)</span><span class="bad">Bad (B)</span></div>
-<p>Your ratings help improve automated quality control. FPViz agreement compares good and bad decisions against its experimental 80-point cutoff; OK is neutral and excluded. The rater profile uses good/bad ratings from the live viewer.</p>
+<p>Your ratings help improve automated quality control. FPViz agreement compares good and bad decisions against its experimental 80-point cutoff; OK is neutral and excluded. Agreement and the rater profile use real five-minute live-view ratings.</p>
 <p class="help-note">Ratings stay on this device. Sharing and leaderboard are demos.</p>
 <button id="helpClose" class="primary" autofocus>GOT IT</button>
 </dialog>
@@ -340,7 +340,7 @@ function diverseOrder(excluded=[]){
 function makeWindows(n=BLOCK){return Array.from({length:n},()=>({start_s:90,duration_s:120}));}
 function windowOf(s,i){return s.windows?.[i]||{start_s:0,duration_s:300};}
 
-const PROTOCOL_VERSION='36', RENDERER='live-dual-compact-pct-v2', PLAYBACK_RATE=4, STREAM_DURATION=120, VIEW_HISTORY=30, STREAM_HZ=10, STREAM_N=1200;
+const PROTOCOL_VERSION='37', RENDERER='live-dual-real-pct-v1', PLAYBACK_RATE=4, STREAM_DURATION=300, VIEW_HISTORY=30, STREAM_HZ=10, STREAM_N=1200;
 const STREAM_CSV=['view_mode','decision','playback_rate','recording_seconds_seen','recording_complete','viewport_history_s','display_scale_min_pct','display_scale_max_pct'];
 const DISPLAY_CSV=['display_renderer','display_normalization','display_center','display_divisor','display_min','display_max','display_n','display_clipped_fraction','display_flat'];
 let currentDisplay=null;
@@ -377,7 +377,7 @@ function prepareDisplay(t,win){
  return {times,values,metadata};
 }
 
-const SIM_VERSION='td-sim-v2', SIM_COUNT=240, REAL_COUNT=562, SIM_SHARDS=5, HYBRID_VERSION=3;
+const SIM_VERSION='td-sim-v2', SIM_COUNT=240, REAL_COUNT=562, SIM_SHARDS=5, HYBRID_VERSION=4;
 const SIM_FACTORS=["transient_amp_pct","transient_rate_per_min","rise_time_s","decay_rise_ratio","negative_event_fraction","white_noise_pct","colored_noise_pct","colored_noise_tau_s","motion_amp_pct","motion_rate_per_min","reference_neural_leakage","bleach_pct","baseline_drift_pct"];
 const HYBRID_CSV=['source_type','trial_type','planned_source','repeat_of_session_id','repeat_of_trial','repeat_lag_trials','simulation_model','simulation_seed','simulation_design_block','simulation_fit_retry','sim_display_normalization',...SIM_FACTORS.map(k=>'sim_'+k),'sim_realized_transients','sim_realized_motion_events','sim_ground_truth_r','sim_display_clipped_fraction','fpviz_peak_dominance','fpviz_low_fraction','fpviz_decay_rise','fpviz_reference_r','fpviz_transient_z','simulation_anchor_id','simulation_severity','simulation_perturbation_family','simulation_matched_family'];
 let realBank=[],simBank=[],simById=new Map();
@@ -395,23 +395,23 @@ function initHybrid(s){
 }
 function hybridSlot(s){
  const i=s.rows.length-s.hybrid.start,block=Math.floor(i/10),pos=i%10;
- if(s.hybrid.block!==block){s.hybrid.block=block;s.hybrid.slots=shuffle([...Array(block===0?10:9).fill('simulated'),...(block===0?[]:['repeat'])]);}
+ if(s.hybrid.block!==block){s.hybrid.block=block;s.hybrid.slots=shuffle([...Array(block===0?10:9).fill('real'),...(block===0?[]:['repeat'])]);}
  return s.hybrid.slots[pos];
 }
 function eligibleRepeat(s){
- const recent=new Set(s.rows.slice(-9).map(r=>r.trace_id)),done=new Set(s.rows.filter(r=>r.view_mode==='live_dual'&&r.trial_type==='repeat').map(r=>r.trace_id));
+ const recent=new Set(s.rows.slice(-9).map(r=>r.trace_id)),done=new Set(s.rows.filter(r=>r.view_mode==='live_dual_real'&&r.trial_type==='repeat').map(r=>r.trace_id));
  const seen=new Set(),candidate=[];
  for(let i=s.hybrid.start;i<s.rows.length-9;i++){const r=s.rows[i];if(!['right','left','ok'].includes(r.outcome)||r.trial_type!=='new'||recent.has(r.trace_id)||done.has(r.trace_id)||seen.has(r.trace_id))continue;seen.add(r.trace_id);candidate.push({id:r.trace_id,trial:i+1});}
  return shuffle(candidate)[0]||null;
 }
 function previousFor(s,id){
  const matches=allSessions().filter(x=>x.participant===s.participant);
- for(let j=matches.length-1;j>=0;j--){const x=matches[j];for(let i=x.rows.length-1;i>=0;i--){const r=x.rows[i];if(r.view_mode==='live_dual'&&r.trace_id===id&&(r.snippet_duration_s??300)===120&&(r.snippet_start_s??0)===(isSim(id)?0:90))return {id:x.id,trial:i+1};}}
+ for(let j=matches.length-1;j>=0;j--){const x=matches[j];for(let i=x.rows.length-1;i>=0;i--){const r=x.rows[i];if(r.view_mode==='live_dual_real'&&r.trace_id===id&&(r.snippet_duration_s??300)===300&&(r.snippet_start_s??0)===0)return {id:x.id,trial:i+1};}}
  return null;
 }
 function pickNew(s,source){
  const bankFor=source==='simulated'?simBank:realBank;
- const seen=new Set(allSessions().filter(x=>x.participant===s.participant).flatMap(x=>x.rows.filter(r=>r.view_mode==='live_dual'&&(r.snippet_duration_s??300)===120&&(r.snippet_start_s??0)===(isSim(r.trace_id)?0:90)).map(r=>r.trace_id)));
+ const seen=new Set(allSessions().filter(x=>x.participant===s.participant).flatMap(x=>x.rows.filter(r=>r.view_mode==='live_dual_real'&&(r.snippet_duration_s??300)===300&&(r.snippet_start_s??0)===0).map(r=>r.trace_id)));
  const recent=new Set(s.rows.slice(-10).map(r=>r.trace_id));
  const novel=bankFor.filter(t=>!seen.has(t.trace_id));
  const recentAnchors=new Set(s.rows.slice(-10).map(r=>simById.get(r.trace_id)?.anchor_id).filter(Boolean));
@@ -424,9 +424,9 @@ function pickNew(s,source){
 function makeHybridTrial(s){
  const slot=hybridSlot(s);let chosen;
  if(slot==='repeat'){const r=eligibleRepeat(s);if(r)chosen={id:r.id,type:'repeat',prev:{id:s.id,trial:r.trial}};}
- if(!chosen)chosen=pickNew(s,slot==='real'?'real':'simulated');
+ if(!chosen)chosen=pickNew(s,'real');
  const source=sourceOf(chosen.id),prev=chosen.prev;
- return {id:chosen.id,window:{start_s:source==='simulated'?0:90,duration_s:120,source_type:source,trial_type:chosen.type,planned_source:slot,repeat_of_session_id:prev?.id||'',repeat_of_trial:prev?.trial??'',repeat_lag_trials:prev&&prev.id===s.id?s.rows.length+1-prev.trial:''}};
+ return {id:chosen.id,window:{start_s:0,duration_s:300,source_type:source,trial_type:chosen.type,planned_source:slot,repeat_of_session_id:prev?.id||'',repeat_of_trial:prev?.trial??'',repeat_lag_trials:prev&&prev.id===s.id?s.rows.length+1-prev.trial:''}};
 }
 function ensureNextTrace(){initHybrid(session);if(session.rows.length<session.order.length)return;const next=makeHybridTrial(session);session.order.push(next.id);session.windows.push(next.window);persist();}
 function hybridFields(row){
@@ -439,8 +439,8 @@ function counts(rows){return {right:rows.filter(r=>r.outcome==='right').length,l
 function fpScore(row){const duration=row.snippet_duration_s??300,start=row.snippet_start_s??0;if(!centeredWindow(row.trace_id,start,duration))return {score:null,status:'unavailable'};const item=row.simulation&&Object.hasOwn(row.simulation,'score')?{'120':row.simulation.score}:fpScores?.[row.trace_id];if(!item||!Object.hasOwn(item,String(duration)))return {score:null,status:'unavailable'};const score=item[duration];return Number.isFinite(score)?{score,status:score>=FPVIZ_THRESHOLD?'good':'bad'}:{score:null,status:'unscored'};}
 function fpAgreement(row,fp=fpScore(row)){if(!['good','bad'].includes(fp.status)||!['left','right'].includes(row.outcome))return null;return (row.outcome==='right')===(fp.status==='good');}
 function agreementStats(rows){let rated=0,compared=0,matched=0,unscored=0,unavailable=0;for(const row of rows){if(!['left','right'].includes(row.outcome))continue;rated++;const fp=fpScore(row),agree=fpAgreement(row,fp);if(agree===null){if(fp.status==='unscored')unscored++;else unavailable++;continue;}compared++;if(agree)matched++;}return {rated,compared,matched,unscored,unavailable,percent:compared?Math.round(100*matched/compared):null};}
-function renderAgreement(rows=playerRows()){const a=agreementStats(rows.filter(r=>r.view_mode==='live_dual')),value=a.percent===null?'—':a.percent+'%',detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(a.unscored?' · '+a.unscored+' unscored':'')+(a.unavailable?' · '+a.unavailable+' unavailable':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥80 good; <80 bad; '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
-function rowFor(id,outcome,elapsed,input){const w=currentWindow,t=simById.get(id);const simulation=t?{model:SIM_VERSION,normalization:'whole_window_z',score:t.score,metrics:t.metrics,seed:t.seed,design_block:t.design_block,fit_retry:t.fit_retry,anchor_id:t.anchor_id,severity:t.severity,perturbation_family:t.perturbation_family,matched_family:t.matched_family,params:t.params,realized_transients:t.realized_transients,realized_motion_events:t.realized_motion_events,ground_truth_r:t.ground_truth_r,display_clipped_fraction:t.display_clipped_fraction}:null;return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:PROTOCOL_VERSION,display:{...currentDisplay.metadata},timeout_ms:'',view_mode:'live_dual',decision:outcome==='right'?'good':outcome==='left'?'bad':outcome==='ok'?'ok':'skip',playback_rate:PLAYBACK_RATE,recording_seconds_seen:currentDisplay.seen,recording_complete:currentDisplay.seen>=STREAM_DURATION,viewport_history_s:currentDisplay.seen>=STREAM_DURATION?STREAM_DURATION:VIEW_HISTORY,display_scale_min_pct:currentDisplay.min,display_scale_max_pct:currentDisplay.max,snippet_start_s:w.start_s,snippet_duration_s:w.duration_s,snippet_id:id+':'+w.start_s+'-'+(w.start_s+w.duration_s),source_type:w.source_type||sourceOf(id),trial_type:w.trial_type||'legacy',planned_source:w.planned_source||'',repeat_of_session_id:w.repeat_of_session_id||'',repeat_of_trial:w.repeat_of_trial??'',repeat_lag_trials:w.repeat_lag_trials??'',...(simulation?{simulation}:{})};}
+function renderAgreement(rows=playerRows()){const a=agreementStats(rows.filter(r=>r.view_mode==='live_dual_real')),value=a.percent===null?'—':a.percent+'%',detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(a.unscored?' · '+a.unscored+' unscored':'')+(a.unavailable?' · '+a.unavailable+' unavailable':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥80 good; <80 bad; '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
+function rowFor(id,outcome,elapsed,input){const w=currentWindow,t=simById.get(id);const simulation=t?{model:SIM_VERSION,normalization:'whole_window_z',score:t.score,metrics:t.metrics,seed:t.seed,design_block:t.design_block,fit_retry:t.fit_retry,anchor_id:t.anchor_id,severity:t.severity,perturbation_family:t.perturbation_family,matched_family:t.matched_family,params:t.params,realized_transients:t.realized_transients,realized_motion_events:t.realized_motion_events,ground_truth_r:t.ground_truth_r,display_clipped_fraction:t.display_clipped_fraction}:null;return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:PROTOCOL_VERSION,display:{...currentDisplay.metadata},timeout_ms:'',view_mode:'live_dual_real',decision:outcome==='right'?'good':outcome==='left'?'bad':outcome==='ok'?'ok':'skip',playback_rate:PLAYBACK_RATE,recording_seconds_seen:currentDisplay.seen,recording_complete:currentDisplay.seen>=STREAM_DURATION,viewport_history_s:currentDisplay.seen>=STREAM_DURATION?STREAM_DURATION:VIEW_HISTORY,display_scale_min_pct:currentDisplay.min,display_scale_max_pct:currentDisplay.max,snippet_start_s:w.start_s,snippet_duration_s:w.duration_s,snippet_id:id+':'+w.start_s+'-'+(w.start_s+w.duration_s),source_type:w.source_type||sourceOf(id),trial_type:w.trial_type||'legacy',planned_source:w.planned_source||'',repeat_of_session_id:w.repeat_of_session_id||'',repeat_of_trial:w.repeat_of_trial??'',repeat_lag_trials:w.repeat_lag_trials??'',...(simulation?{simulation}:{})};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id','fpviz_score','fpviz_prediction','fpviz_agrees','fpviz_good_at_least','fpviz_bad_below','fpviz_engine_commit',...HYBRID_CSV,...DISPLAY_CSV,...STREAM_CSV];return [headers.join(','),...s.rows.map((r,i)=>{const fp=fpScore(r),agree=fpAgreement(r,fp);return [s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms??10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300',fp.score??'',fp.status,agree===null?'':agree?'yes':'no',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_COMMIT:'',...hybridFields(r),...DISPLAY_CSV.map(key=>r.display?.[key]??''),...STREAM_CSV.map(key=>r[key]??'')].map(csvCell).join(',')})].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
@@ -451,50 +451,30 @@ function show(which){for(const id of ['setup','game','summary'])$(id).hidden=id!
 function updateStats(){$('summaryDownload').disabled=!allSessions().some(s=>s.rows.length);}
 function elapsed(now=performance.now()){return Math.max(0,accumulated+(paused?0:now-startedAt));}
 function formatClock(sec){const n=Math.floor(sec);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
-function displayTime(ms){const seen=Math.min(STREAM_DURATION,ms/1000*PLAYBACK_RATE);$('timer').textContent=formatClock(seen)+' / 2:00';$('timerBar').style.transform='scaleX('+seen/STREAM_DURATION+')';$('recordingState').textContent=seen>=STREAM_DURATION?'Recording complete':'● Recording';}
+function displayTime(ms){const seen=Math.min(STREAM_DURATION,ms/1000*PLAYBACK_RATE);$('timer').textContent=formatClock(seen)+' / 5:00';$('timerBar').style.transform='scaleX('+seen/STREAM_DURATION+')';$('recordingState').textContent=seen>=STREAM_DURATION?'Recording complete':'● Recording';}
 function setChoices(disabled){for(const id of ['good','ok','bad'])$(id).disabled=disabled;}
 // Clean synthetic anchors, used only as title artwork.
-const TITLE_WINDOWS=Array.from({length:15},(_,i)=>['SIM2'+String(1+i*6).padStart(3,'0')+'0',120]),titleIndices=[0,1,2];
+let TITLE_WINDOWS=[],titleIndices=[0,1,2];
 function drawTitleWave(index){
- if(!bank.length)return;const [id,duration]=TITLE_WINDOWS[titleIndices[index]];
+ if(!TITLE_WINDOWS.length)return;const [id,duration]=TITLE_WINDOWS[titleIndices[index]];
  const canvas=$('titleWave'+index),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
  const t=bank.find(r=>r.trace_id===id);if(!t)return;
  const dpr=Math.min(window.devicePixelRatio||1,3);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
  const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  ctx.strokeStyle='#4de6a0';ctx.lineWidth=[1.25,1.65,1.35][index];ctx.lineJoin='round';ctx.lineCap='round';ctx.shadowBlur=[4,8,5][index];ctx.shadowColor='#4de6a077';ctx.beginPath();
  const start=0,end=duration;let first=true;
- for(let i=0;i<t.z.length;i++){const time=t.offset_s+i*t.sample_interval_s;if(time<start)continue;if(time>=end)break;const x=3+(w-6)*(time-start)/duration,v=Math.max(-3.2,Math.min(8,t.z[i])),y=h*.68-v*h*.076;if(first){ctx.moveTo(x,y);first=false;}else ctx.lineTo(x,y);}ctx.stroke();
+ const z=Array.from(t.fluorescence),mean=z.reduce((a,b)=>a+b,0)/z.length,sd=Math.sqrt(z.reduce((a,b)=>a+(b-mean)**2,0)/z.length)||1;
+ for(let i=0;i<z.length;i++){const time=t.offset_s+i*t.sample_interval_s;if(time<start)continue;if(time>=end)break;const x=3+(w-6)*(time-start)/duration,v=Math.max(-3.2,Math.min(8,(z[i]-mean)/sd)),y=h*.68-v*h*.076;if(first){ctx.moveTo(x,y);first=false;}else ctx.lineTo(x,y);}ctx.stroke();
 }
 function drawTitleArt(){for(let i=0;i<3;i++)drawTitleWave(i);}
-function advanceTitleWave(index){if(!bank.length)return;titleIndices[index]=(titleIndices[index]+3)%TITLE_WINDOWS.length;drawTitleWave(index);}
-function rng(seed){let x=seed>>>0;return()=>{x=(x+0x6D2B79F5)>>>0;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};}
-function gaussian(r){return Math.sqrt(-2*Math.log(Math.max(1e-12,r())))*Math.cos(2*Math.PI*r());}
-function events(r,rate,amp,negative,rise,decay){
- const out=new Float64Array(STREAM_N);let count=0,t=-20;
- // Smooth rise and decay: product of exponential activation and deactivation, normalized to 1 at its peak.
- // rise is a nominal rise timescale; falling time is the decay constant.
- const riseK=rise/Math.log1p(decay/rise),peakTime=riseK*Math.log1p(decay/riseK),norm=(1-Math.exp(-peakTime/riseK))*Math.exp(-peakTime/decay);
- while(true){t+=-Math.log(Math.max(1e-12,r()))*60/rate;if(t>=120)break;const a=amp*Math.exp(.32*gaussian(r)-.0512)*(r()<negative?-1:1);if(t>=0)count++;
- const lo=Math.max(0,Math.floor(t*STREAM_HZ)),hi=Math.min(STREAM_N,Math.ceil((t+peakTime+decay*9)*STREAM_HZ));for(let i=lo;i<hi;i++){const s=i/STREAM_HZ-t;if(s>=0)out[i]+=a*(1-Math.exp(-s/riseK))*Math.exp(-s/decay)/norm;}}
- return {out,count};
+function advanceTitleWave(index){if(!TITLE_WINDOWS.length)return;titleIndices[index]=(titleIndices[index]+3)%TITLE_WINDOWS.length;drawTitleWave(index);}
+function makeRawRecording(d){
+ if(!d.fluorescence||!d.uvReference||d.fluorescence.length!==d.uvReference.length)throw Error('Invalid real recording');
+ return {fluorescence:d.fluorescence,uvReference:d.uvReference,offset:d.offset_s,dt:d.sample_interval_s,seen:0,shown:0,min:-2,max:5,metadata:{display_renderer:RENDERER,display_normalization:'per_channel_first_5s_median_pct',display_min:-2,display_max:5,display_n:0}};
 }
-function makeRawRecording(d){const p=d.params;
- // Separate RNG streams ensure the same latent event times, amplitudes and noise draws across a matched family.
- const sig=events(rng(d.seed+101),p.transient_rate_per_min,p.transient_amp_pct,p.negative_event_fraction,p.rise_time_s,p.rise_time_s*p.decay_rise_ratio);
- const mot=events(rng(d.seed+202),p.motion_rate_per_min,p.motion_amp_pct,.5,.12,.55);
- const r=rng(d.seed+303);let color=gaussian(r),refcolor=gaussian(r);const alpha=Math.exp(-1/(STREAM_HZ*p.colored_noise_tau_s)),beta=Math.sqrt(1-alpha*alpha),phase=r()*Math.PI*2;
- const fluorescence=[],uvReference=[];
- for(let i=0;i<STREAM_N;i++){const t=i/STREAM_HZ;let bleach=p.bleach_pct*(1-Math.exp(-t/45))/(1-Math.exp(-120/45));color=alpha*color+beta*gaussian(r);refcolor=.97*refcolor+Math.sqrt(1-.97**2)*gaussian(r);
- const slow=p.baseline_drift_pct*(.7*Math.sin(Math.PI*2*t/85+phase)+.3*(t/120-.5));const mismatch=.55*Math.abs(mot.out[i]);
- const fl=1000*(1+(sig.out[i]+mot.out[i]+mismatch+p.white_noise_pct*gaussian(r)+p.colored_noise_pct*color+slow-bleach)/100);
- const uv=800*(1+(p.reference_neural_leakage*sig.out[i]+.8*mot.out[i]+.075*gaussian(r)+.04*refcolor-.85*bleach)/100);
- fluorescence.push(100*(Number(fl.toFixed(6))/1000-1));uvReference.push(100*(Number(uv.toFixed(6))/800-1));}
- return {fluorescence,uvReference,seen:0,shown:0,min:-2,max:5,metadata:{display_renderer:RENDERER,display_normalization:'nominal_baseline_percent',display_min:-2,display_max:5,display_n:0}};
-}
-
 function reveal(ms){
  const d=currentDisplay;d.seen=Math.min(STREAM_DURATION,Math.max(0,ms/1000*PLAYBACK_RATE));
- const count=Math.min(STREAM_N,Math.floor(d.seen*STREAM_HZ)+1);
+ const count=Math.min(d.fluorescence.length,Math.max(0,Math.floor((d.seen-d.offset)/d.dt)+1));
  for(let i=d.shown;i<count;i++){const lo=Math.min(d.fluorescence[i],d.uvReference[i]),hi=Math.max(d.fluorescence[i],d.uvReference[i]);if(lo<d.min)d.min=Math.floor(lo-0.5);if(hi>d.max)d.max=Math.ceil(hi+0.5);}
  d.shown=count;Object.assign(d.metadata,{display_min:d.min,display_max:d.max,display_n:count,display_clipped_fraction:0});
 }
@@ -514,7 +494,7 @@ function draw(ms=elapsed()){
   if(index===0){ctx.textAlign='right';ctx.fillStyle='#829198';ctx.font='10px system-ui';ctx.fillText(minLabel+'…'+maxLabel+'%',right,13);}
   if(d.min<=0&&d.max>=0){ctx.strokeStyle='#253039';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,y(0));ctx.lineTo(right,y(0));ctx.stroke();}
   ctx.save();ctx.beginPath();ctx.rect(left,top,pw,bottom-top);ctx.clip();ctx.strokeStyle=color;ctx.lineWidth=1.35;ctx.lineJoin='round';ctx.beginPath();
-  const first=Math.max(0,Math.ceil(start*STREAM_HZ));for(let i=first;i<d.shown;i++){const xx=x(i/STREAM_HZ),yy=y(values[i]);if(i===first)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}ctx.stroke();ctx.restore();
+  const first=Math.max(0,Math.ceil((start-d.offset)/d.dt));for(let i=first;i<d.shown;i++){const xx=x(d.offset+i*d.dt),yy=y(values[i]);if(i===first)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);}ctx.stroke();ctx.restore();
 
  }
 
@@ -529,7 +509,7 @@ catch(error){
  $('loadStatus').textContent='Invalid trace. No rating recorded. Refresh to reload the bank.';
  console.error(error);return;
 }
-$('traceCanvas').setAttribute('aria-label','Simulated fluorescence and UV reference, shared percent-change scale');
+$('traceCanvas').setAttribute('aria-label','Real fluorescence and UV reference, shared percent-change scale');
 active=true;paused=false;accumulated=0;dx=0;pointer=null;$('game').hidden=false;$('card').hidden=false;$('card').style.transition='none';$('pauseOverlay').hidden=true;$('pause').textContent='Ⅱ';$('pause').setAttribute('aria-label','Pause');$('lastResponse').className='response-flash';setChoices(false);updateStats();startedAt=performance.now();draw(0);displayTime(0);$('announce').textContent='Trace ready';const g=generation;raf=requestAnimationFrame(n=>tick(n,g));if(document.hidden)setPaused(true);}
 let reactionSerial=0;
 function showFloatingReaction(outcome){if(outcome!=='right'&&outcome!=='left')return;const el=document.createElement('span');el.className='floating-reaction '+outcome;el.textContent=outcome==='right'?'♥︎':'☹︎';const n=reactionSerial++;el.style.setProperty('--rise-distance',Math.max(0,$('lane').clientHeight-45)+'px');el.style.setProperty('--sway',((n%2?-1:1)*(12+(n%3)*3))+'px');$('floatingReactions').append(el);el.addEventListener('animationend',()=>el.remove(),{once:true});setTimeout(()=>el.remove(),5600);}
@@ -590,11 +570,11 @@ function renderRaterProfile(rows){
 function chooseStatsPanel(showProfile){$('raterTab').setAttribute('aria-pressed',String(showProfile));$('leaderTab').setAttribute('aria-pressed',String(!showProfile));$('raterPanel').hidden=!showProfile;$('leaderboardPanel').hidden=showProfile;}
 $('raterTab').addEventListener('click',()=>chooseStatsPanel(true));$('leaderTab').addEventListener('click',()=>chooseStatsPanel(false));drawRadarGrid();
 async function loadFPVizMetrics(){try{const response=await fetch('data/fpviz-metrics.json');if(!response.ok)throw Error('unavailable');const data=await response.json();if(data.engine_commit!==FPVIZ_COMMIT||Object.keys(data.metrics).length!==562)throw Error('invalid');return data.metrics;}catch{return null;}}
-function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.filter(r=>['right','left','ok'].includes(r.outcome)).map(r=>Number(r.reaction_time_ms)).filter(Number.isFinite);$('sumRated').textContent=c.right+c.left+c.ok;$('sumGood').textContent=c.right;$('sumOK').textContent=c.ok;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('legacyMissed').hidden=!c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('resetStats').disabled=!rows.length;renderAgreement(rows);renderRaterProfile(rows.filter(r=>r.view_mode==='live_dual'));renderSharePreview();}
+function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.filter(r=>['right','left','ok'].includes(r.outcome)).map(r=>Number(r.reaction_time_ms)).filter(Number.isFinite);$('sumRated').textContent=c.right+c.left+c.ok;$('sumGood').textContent=c.right;$('sumOK').textContent=c.ok;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('legacyMissed').hidden=!c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('resetStats').disabled=!rows.length;renderAgreement(rows);renderRaterProfile(rows.filter(r=>r.view_mode==='live_dual_real'));renderSharePreview();}
 function openStats(){setPaused(true);show('summary');renderPlayerStats();$('participant').value=session.participant||'';updateStats();}
 function resumeStats(){unlockAudio();const participant=$('participant').value.trim();if(participant!==session.participant){session.completed=true;delete session.pendingMilestone;persist();start(participant);return;}show('game');setPaused(false);}
 function start(participant=session?.participant||''){if(bank.length<BLOCK)return;session={id:uuid(),participant,order:[],windows:[],rows:[],completed:false};persist();show('game');newTrial();}
-function launchGame(){if(simBank.length!==SIM_COUNT||$('setup').hidden)return;unlockAudio();const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&(!currentSchedule(saved)||saved.order.slice(saved.rows.length).every(id=>bank.some(t=>t.trace_id===id)))){session=saved;delete session.pendingMilestone;if(!session.completed){initHybrid(session);persist();show('game');newTrial();return;}persist();}start();}
+function launchGame(){if(realBank.length!==REAL_COUNT||$('setup').hidden)return;unlockAudio();const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&(!currentSchedule(saved)||saved.order.slice(saved.rows.length).every(id=>bank.some(t=>t.trace_id===id)))){session=saved;delete session.pendingMilestone;if(!session.completed){initHybrid(session);persist();show('game');newTrial();return;}persist();}start();}
 $('go').addEventListener('click',launchGame);
 syncFeedback();$('feedback').addEventListener('click',()=>{feedbackEnabled=!feedbackEnabled;try{localStorage.setItem(FEEDBACK_PREF,feedbackEnabled?'on':'off');}catch{}syncFeedback();if(feedbackEnabled)unlockAudio();});
 let resumeAfterHelp=false;
@@ -632,12 +612,28 @@ async function loadSimBank(){
  }));
  const items=chunks.flat();if(items.length!==SIM_COUNT||new Set(items.map(t=>t.trace_id)).size!==SIM_COUNT)throw Error('Incomplete simulation bank');return items;
 }
-Promise.all([loadFPVizScores(),loadFPVizMetrics(),loadSimBank()]).then(([scores,metrics,sim])=>{
- simBank=sim;simById=new Map(sim.map(t=>[t.trace_id,t]));bank=sim;
+async function loadRealDualBank(){
+ const chunks=await Promise.all(Array.from({length:19},async(_,i)=>{
+  const path='data/real-dual-'+String(i).padStart(2,'0')+'.json.gz',response=await fetch(path);if(!response.ok)throw Error('Real trace bank unavailable');
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  const data=bytes[0]===31&&bytes[1]===139?await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json():JSON.parse(new TextDecoder().decode(bytes));
+  if(data.version!=='td-real-dual-v1'||data.duration_s!==300||data.scale!==200)throw Error('Wrong real trace version');
+  return data.items.map(t=>{
+   const packed=Uint8Array.from(atob(t.pair_b64),c=>c.charCodeAt(0));if(packed.length!==t.n*4||!Number.isFinite(t.offset_s)||!Number.isFinite(t.sample_interval_s)||t.sample_interval_s<=0)throw Error('Invalid real recording');
+   const view=new DataView(packed.buffer),fluorescence=new Float32Array(t.n),uvReference=new Float32Array(t.n);
+   for(let j=0;j<t.n;j++){fluorescence[j]=view.getInt16(j*4,true)/data.scale;uvReference[j]=view.getInt16(j*4+2,true)/data.scale;}
+   return {trace_id:t.trace_id,offset_s:t.offset_s,sample_interval_s:t.sample_interval_s,fluorescence,uvReference};
+  });
+ }));
+ const items=chunks.flat();if(items.length!==REAL_COUNT||new Set(items.map(t=>t.trace_id)).size!==REAL_COUNT)throw Error('Incomplete real trace bank');return items;
+}
+Promise.all([loadFPVizScores(),loadFPVizMetrics(),loadRealDualBank(),loadSimBank().catch(()=>[])]).then(([scores,metrics,real,sim])=>{
+ realBank=real;bank=real;simBank=sim;simById=new Map(sim.map(t=>[t.trace_id,t]));
  fpScores={...(scores||{}),...Object.fromEntries(sim.map(t=>[t.trace_id,{'120':t.score}]))};
  fpMetrics={...(metrics||{}),...Object.fromEntries(sim.map(t=>[t.trace_id,{'120':t.metrics}]))};
+ TITLE_WINDOWS=real.slice().sort((a,b)=>(scores?.[b.trace_id]?.[300]??0)-(scores?.[a.trace_id]?.[300]??0)).slice(0,15).map(t=>[t.trace_id,120]);
  drawTitleArt();$('go').disabled=false;$('loadStatus').hidden=true;
-}).catch(()=>{$('loadStatus').textContent='Unable to load traces. Refresh to try again.';});
+}).catch(error=>{console.error(error);$('loadStatus').textContent='Unable to load traces. Refresh to try again.';});
 
 </script>
 </body>
