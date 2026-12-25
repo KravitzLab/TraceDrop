@@ -1,0 +1,90 @@
+{
+  "version": "td-sim-v1",
+  "engine_commit": "2da12015576b11c8ae6456d02de33d786fa431e1",
+  "factors": {
+    "transient_amp_pct": [
+      0.35,
+      0.8,
+      1.5,
+      3
+    ],
+    "transient_rate_per_min": [
+      4,
+      8,
+      15,
+      25
+    ],
+    "rise_time_s": [
+      0.1,
+      0.2,
+      0.35,
+      0.6
+    ],
+    "decay_rise_ratio": [
+      1,
+      2,
+      4,
+      6
+    ],
+    "negative_event_fraction": [
+      0,
+      0.05,
+      0.15,
+      0.45
+    ],
+    "white_noise_pct": [
+      0.02,
+      0.06,
+      0.2,
+      0.6
+    ],
+    "colored_noise_pct": [
+      0,
+      0.03,
+      0.1,
+      0.35
+    ],
+    "colored_noise_tau_s": [
+      0.3,
+      1,
+      3,
+      8
+    ],
+    "motion_amp_pct": [
+      0,
+      0.1,
+      0.35,
+      1.2
+    ],
+    "motion_rate_per_min": [
+      0,
+      2,
+      5,
+      12
+    ],
+    "reference_neural_leakage": [
+      0,
+      0.03,
+      0.12,
+      0.4
+    ],
+    "bleach_pct": [
+      0,
+      1,
+      4,
+      10
+    ],
+    "baseline_drift_pct": [
+      0,
+      0.05,
+      0.2,
+      0.7
+    ]
+  },
+  "design": "6 randomized orthogonal 64-run four-level arrays, pairwise balanced",
+  "count": 384,
+  "shards": 8,
+  "sample_interval_s": 0.1,
+  "duration_s": 120,
+  "display_norm": "whole_window_z"
+}
