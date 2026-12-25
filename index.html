@@ -131,12 +131,31 @@
 #helpDialog .help-rules{display:grid;gap:8px;padding:12px 0;margin:0 0 14px;border-block:1px solid #242c31;font-size:15px;line-height:1.4;font-weight:650}
 #helpDialog .help-note{font-size:12px;color:var(--muted)}
 #helpDialog .primary{min-height:46px}
+
+.stats-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #242c31;padding-top:3px}
+.stats-tabs button{flex:1;min-height:32px;font-size:13px;color:var(--muted);font-weight:700;border-bottom:2px solid transparent}
+.stats-tabs button[aria-pressed="true"]{color:var(--green);border-bottom-color:var(--green)}
+#leaderboardPanel{border-top:0;padding-top:0}
+#raterPanel{min-height:0;text-align:center}
+#raterRadar{display:block;width:100%;height:clamp(111px,20dvh,157px);overflow:visible}
+#raterRadar text{fill:#a9b4b9;font-family:system-ui,sans-serif;font-size:10.5px;font-weight:600}
+.radar-grid{stroke:#304047;stroke-width:1;fill:none}
+.radar-neutral{stroke:#67777c;stroke-dasharray:3 3}
+.radar-axis{stroke:#304047;stroke-width:1}
+.radar-human{fill:#4de6a02b;stroke:var(--green);stroke-width:2;stroke-linejoin:round}
+.radar-fpviz{fill:none;stroke:#a9b4b9;stroke-width:1.6;stroke-dasharray:4 3;stroke-linejoin:round}
+.radar-legend{font-size:11px;color:var(--muted);display:flex;justify-content:center;gap:18px;line-height:1.3}
+.radar-legend span:first-child{color:var(--green)}
+.radar-legend span:last-child{color:#a9b4b9}
+.radar-caption{font-size:10.5px;color:var(--muted);line-height:1.3;margin:3px 0 0}
+.radar-empty{color:var(--muted);font-size:13px;line-height:1.4;min-height:118px;display:grid;place-items:center;padding:12px}
+@media(max-height:650px){#raterRadar{height:clamp(95px,19dvh,128px)}.stats-tabs button{min-height:29px}.radar-empty{min-height:92px}}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.29.0</span></h1>
+<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.30.0</span></h1>
 <div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button><button id="help" class="text-button help-toggle" aria-label="About TraceDrop" aria-haspopup="dialog" title="About TraceDrop">?</button></div>
 </header>
 
@@ -187,7 +206,28 @@
 <div class="share-preview">
 <button id="shareStats" class="share-control" aria-pressed="false"><span class="share-copy"><span>Share stats</span><small>Demo only · no data sent</small></span><span class="share-state"><span id="shareStatus">Off</span><span class="share-switch" aria-hidden="true"></span></span></button>
 </div>
-<div class="leaderboard">
+<div class="stats-tabs" aria-label="Stats detail">
+<button id="raterTab" aria-pressed="true" aria-controls="raterPanel">Rater profile</button>
+<button id="leaderTab" aria-pressed="false" aria-controls="leaderboardPanel">Leaderboard</button>
+</div>
+<div id="raterPanel">
+<div id="radarContent" hidden>
+<svg id="raterRadar" viewBox="0 0 350 166" role="img" aria-label="Rater profile radar chart">
+<g id="radarGrid"></g>
+<polygon id="radarFP" class="radar-fpviz"></polygon>
+<polygon id="radarHuman" class="radar-human"></polygon>
+<text x="175" y="14" text-anchor="middle">Peak dominance</text>
+<text x="232" y="60" text-anchor="start">Low-freq. power</text>
+<text x="210" y="140" text-anchor="start">Decay / rise</text>
+<text x="140" y="140" text-anchor="end">Low UV overlap</text>
+<text x="118" y="60" text-anchor="end">Peak prominence</text>
+</svg>
+<div class="radar-legend"><span>━ You</span><span>┄ FPViz</span></div>
+<p id="radarCaption" class="radar-caption">Further out = stronger preference · midpoint = none</p>
+</div>
+<p id="radarEmpty" class="radar-empty">Rate at least 20 traces, including good and bad, to see your profile.</p>
+</div>
+<div id="leaderboardPanel" class="leaderboard" hidden>
 <div class="leaderboard-heading"><h3>Top 5</h3><span>Traces rated · Demo</span></div>
 <ol aria-label="Demo leaderboard ranked by traces rated"><li><span class="rank">1</span><span id="leaderName0"></span><strong id="leaderScore0"></strong></li>
 <li><span class="rank">2</span><span id="leaderName1"></span><strong id="leaderScore1"></strong></li>
@@ -212,7 +252,7 @@
 <div class="help-rules"><span class="good">→ Swipe right: Good</span><span class="bad">← Swipe left: Bad</span><span class="muted">↓ Let it fall: No rating</span></div>
 <p>Use your own judgment. There is no required scoring rubric.</p>
 <p>The goal is to understand how people judge signal quality and improve automated photometry quality control.</p>
-<p>See your agreement with FPViz in Stats. FPViz is an experimental quality metric, not a ground-truth answer key.</p>
+<p>See FPViz agreement and your rater profile in Stats. The radar compares your good/bad decisions with FPViz on five quality features. Further out means you favor better values on that feature; the midpoint means no association. FPViz is experimental, not a ground-truth answer key.</p>
 <p class="help-note">Ratings stay on this device. Sharing and the leaderboard are currently demos.</p>
 <button id="helpClose" class="primary" autofocus>GOT IT</button>
 </dialog>
@@ -268,7 +308,7 @@ function fpScore(row){const duration=row.snippet_duration_s??300,start=row.snipp
 function fpAgreement(row,fp=fpScore(row)){if(!['good','bad'].includes(fp.status)||!['left','right'].includes(row.outcome))return null;return (row.outcome==='right')===(fp.status==='good');}
 function agreementStats(rows){let rated=0,compared=0,matched=0,unscored=0,unavailable=0;for(const row of rows){if(!['left','right'].includes(row.outcome))continue;rated++;const fp=fpScore(row),agree=fpAgreement(row,fp);if(agree===null){if(fp.status==='unscored')unscored++;else unavailable++;continue;}compared++;if(agree)matched++;}return {rated,compared,matched,unscored,unavailable,percent:compared?Math.round(100*matched/compared):null};}
 function renderAgreement(rows=playerRows()){const a=agreementStats(rows),value=a.percent===null?'—':a.percent+'%',detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(a.unscored?' · '+a.unscored+' unscored':'')+(a.unavailable?' · '+a.unavailable+' unavailable':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥80 good; <80 bad; '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'29',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
+function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'30',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id','fpviz_score','fpviz_prediction','fpviz_agrees','fpviz_good_at_least','fpviz_bad_below','fpviz_engine_commit'];return [headers.join(','),...s.rows.map((r,i)=>{const fp=fpScore(r),agree=fpAgreement(r,fp);return [s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300',fp.score??'',fp.status,agree===null?'':agree?'yes':'no',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_COMMIT:''].map(csvCell).join(',')})].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
@@ -329,7 +369,41 @@ function setPaused(value){
 function sharePreviewEnabled(){return previewChoices.get(session?.participant||'')===true;}
 function setSharePreview(enabled){previewChoices.set(session?.participant||'',enabled);try{localStorage.setItem(SHARE_PREVIEW,JSON.stringify([...previewChoices]));}catch{}renderSharePreview();}
 function renderSharePreview(){const enabled=sharePreviewEnabled();$('shareStats').setAttribute('aria-pressed',String(enabled));$('shareStatus').textContent=enabled?'On (demo)':'Off';const players=DEMO_LEADERS.map(p=>({...p}));if(enabled)players.push({name:'You',score:lifetimeRatings(),self:true});players.sort((a,b)=>b.score-a.score);players.slice(0,5).forEach((p,i)=>{$('leaderName'+i).textContent=p.name;$('leaderScore'+i).textContent=p.score.toLocaleString();$('leaderName'+i).parentElement.classList.toggle('self',!!p.self);});const rank=players.findIndex(p=>p.self)+1;$('leaderPosition').hidden=!enabled||rank<=5;$('leaderPosition').textContent=enabled&&rank>5?'Your demo rank: #'+rank+' · '+lifetimeRatings()+' rated':'';}
-function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.filter(r=>r.outcome!=='no_response').map(r=>Number(r.reaction_time_ms)).filter(Number.isFinite);$('sumRated').textContent=c.right+c.left;$('sumGood').textContent=c.right;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('resetStats').disabled=!rows.length;renderAgreement(rows);renderSharePreview();}
+
+const PROFILE_FACTORS=['Peak dominance','Low-freq. power','Decay / rise','Low UV overlap','Peak prominence'];
+let fpMetrics=null;
+// AUC: probability that a randomly selected good-rated snippet has a better
+// metric than a bad-rated snippet; ties contribute half. 50 = no direction.
+function metricAUC(samples,axis,label){
+ const sorted=samples.filter(r=>Number.isFinite(r.metrics[axis])&&typeof r[label]==='boolean').map(r=>({value:axis===3?-Math.abs(r.metrics[axis]):r.metrics[axis],good:r[label]})).sort((a,b)=>a.value-b.value);
+ const good=sorted.filter(r=>r.good).length,bad=sorted.length-good;if(good<5||bad<5)return null;
+ let wins=0,lowerBad=0;
+ for(let i=0;i<sorted.length;){let j=i+1;while(j<sorted.length&&sorted[j].value===sorted[i].value)j++;let g=0;for(let k=i;k<j;k++)if(sorted[k].good)g++;const b=j-i-g;wins+=g*(lowerBad+b/2);lowerBad+=b;i=j;}
+ return 100*wins/(good*bad);
+}
+function profileSamples(rows){
+ const unique=new Map();
+ for(const row of rows){if(!['right','left'].includes(row.outcome))continue;const dur=row.snippet_duration_s??300,start=row.snippet_start_s??0;if(![60,120,300].includes(dur)||start!==(300-dur)/2)continue;const m=fpMetrics?.[row.trace_id]?.[dur];const fp=fpScore(row);if(!Array.isArray(m)||m.length!==5||!m.every(Number.isFinite)||!Number.isFinite(fp.score))continue;unique.set(row.trace_id+':'+dur,{metrics:m,human:row.outcome==='right',fp:fp.status==='good'});}
+ return [...unique.values()];
+}
+const radarPoint=(i,r)=>[175+Math.sin(i*Math.PI*2/5)*r,79-Math.cos(i*Math.PI*2/5)*r];
+function radarPoints(values){return values.map((v,i)=>radarPoint(i,Math.max(0,Math.min(100,v))*0.54).map(x=>x.toFixed(2)).join(',')).join(' ');}
+function drawRadarGrid(){const g=$('radarGrid'),ns='http://www.w3.org/2000/svg';for(const level of [25,50,75,100]){const p=document.createElementNS(ns,'polygon');p.setAttribute('points',radarPoints(Array(5).fill(level)));p.setAttribute('class','radar-grid'+(level===50?' radar-neutral':''));g.append(p);}for(let i=0;i<5;i++){const l=document.createElementNS(ns,'line'),[x,y]=radarPoint(i,54);for(const [k,v] of Object.entries({x1:175,y1:79,x2:x,y2:y,class:'radar-axis'}))l.setAttribute(k,v);g.append(l);}}
+function renderRaterProfile(rows){
+ const data=profileSamples(rows),human=PROFILE_FACTORS.map((_,i)=>metricAUC(data,i,'human')),fp=PROFILE_FACTORS.map((_,i)=>metricAUC(data,i,'fp'));
+ const valid=!!fpMetrics&&data.length>=20&&human.every(Number.isFinite),hasFP=fp.every(Number.isFinite);
+ $('radarContent').hidden=!valid;$('radarEmpty').hidden=valid;
+ if(!valid){$('radarEmpty').textContent=fpMetrics?'Rate 20 different scored traces, with at least 5 good and 5 bad.':'Rater profile unavailable.';return;}
+ $('radarHuman').setAttribute('points',radarPoints(human));$('radarFP').setAttribute('points',hasFP?radarPoints(fp):'');$('radarFP').style.display=hasFP?'':'none';
+ $('radarCaption').textContent=data.length+' snippets · midpoint = neutral · outward = preference';
+ $('raterRadar').setAttribute('aria-label','Exploratory association with good ratings, 50 is neutral. '+PROFILE_FACTORS.map((name,i)=>name+': You '+Math.round(human[i])+(hasFP?', FPViz '+Math.round(fp[i]):'')).join('; '));
+ $('raterRadar').setAttribute('title','Higher = better FPViz metric on traces rated good. Dashed line: FPViz classification on the same snippets. Not a causal weighting or validated personality measure.');
+ document.querySelector('.radar-legend span:last-child').style.visibility=hasFP?'visible':'hidden';
+}
+function chooseStatsPanel(showProfile){$('raterTab').setAttribute('aria-pressed',String(showProfile));$('leaderTab').setAttribute('aria-pressed',String(!showProfile));$('raterPanel').hidden=!showProfile;$('leaderboardPanel').hidden=showProfile;}
+$('raterTab').addEventListener('click',()=>chooseStatsPanel(true));$('leaderTab').addEventListener('click',()=>chooseStatsPanel(false));drawRadarGrid();
+async function loadFPVizMetrics(){try{const response=await fetch('data/fpviz-metrics.json');if(!response.ok)throw Error('unavailable');const data=await response.json();if(data.engine_commit!==FPVIZ_COMMIT||Object.keys(data.metrics).length!==562)throw Error('invalid');return data.metrics;}catch{return null;}}
+function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.filter(r=>r.outcome!=='no_response').map(r=>Number(r.reaction_time_ms)).filter(Number.isFinite);$('sumRated').textContent=c.right+c.left;$('sumGood').textContent=c.right;$('sumBad').textContent=c.left;$('sumMissed').textContent=c.no_response;$('sumRt').textContent=times.length?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' s':'—';$('resetStats').disabled=!rows.length;renderAgreement(rows);renderRaterProfile(rows);renderSharePreview();}
 function openStats(){setPaused(true);show('summary');renderPlayerStats();$('participant').value=session.participant||'';updateStats();}
 function resumeStats(){unlockAudio();const participant=$('participant').value.trim();if(participant!==session.participant){session.completed=true;delete session.pendingMilestone;persist();start(participant);return;}show('game');setPaused(false);}
 function start(participant=session?.participant||''){if(bank.length<BLOCK)return;session={id:uuid(),participant,order:[],windows:[],rows:[],completed:false};persist();show('game');newTrial();}
@@ -364,7 +438,7 @@ async function loadBank(){
   return chunks.flat();
 }
 async function loadFPVizScores(){try{const response=await fetch('data/fpviz-scores.json');if(!response.ok)throw Error('unavailable');const data=await response.json();if(data.engine_commit!==FPVIZ_COMMIT||Object.keys(data.scores).length!==562)throw Error('invalid');return data.scores;}catch{return null;}}
-Promise.all([loadBank(),loadFPVizScores()]).then(([data,scores])=>{fpScores=scores;if(!Array.isArray(data)||data.length!==562)throw Error('Incomplete trace bank');bank=data;pools=buildPools(bank);drawTitleArt();$('go').disabled=false;$('loadStatus').hidden=true;}).catch(()=>{$('loadStatus').textContent='Unable to load traces. Refresh to try again.';});
+Promise.all([loadBank(),loadFPVizScores(),loadFPVizMetrics()]).then(([data,scores,metrics])=>{fpScores=scores;fpMetrics=metrics;if(!Array.isArray(data)||data.length!==562)throw Error('Incomplete trace bank');bank=data;pools=buildPools(bank);drawTitleArt();$('go').disabled=false;$('loadStatus').hidden=true;}).catch(()=>{$('loadStatus').textContent='Unable to load traces. Refresh to try again.';});
 
 </script>
 </body>
