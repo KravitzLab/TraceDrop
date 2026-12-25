@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Rapidly rate real processed fiber photometry traces.">
+<meta name="description" content="Rapidly rate real and simulated processed fiber photometry traces.">
 <title>TraceDrop</title>
 <style>
 :root{color-scheme:dark;--bg:#090d10;--green:#4de6a0;--red:#ff6d69;--muted:#7d8a91;--white:#edf2f4;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
@@ -160,7 +160,7 @@
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.31.0</span></h1>
+<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.32.0</span></h1>
 <div class="header-actions"><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button><button id="help" class="text-button help-toggle" aria-label="About TraceDrop" aria-haspopup="dialog" title="About TraceDrop">?</button></div>
 </header>
 
@@ -169,7 +169,7 @@
 <h2 class="game-title">TRACE<span>DROP</span></h2>
 <div id="titleArt" class="start-art" aria-hidden="true"><canvas id="titleWave0" class="title-wave wave-back"></canvas><canvas id="titleWave1" class="title-wave wave-main"></canvas><canvas id="titleWave2" class="title-wave wave-front"></canvas></div>
 <div class="rule-row"><span class="bad">← Bad</span><span class="good">Good →</span></div>
-<p class="calibration-cue">FPViz favors clear upward peaks with fast rises and slower decays.</p>
+<p class="calibration-cue">Real + simulated traces · rate by appearance.</p>
 <button id="go" class="primary go-button" disabled>GO</button>
 <p id="loadStatus" class="smalltext" role="status">Loading traces…</p>
 </div>
@@ -254,9 +254,9 @@
 </section>
 <dialog id="helpDialog" aria-labelledby="helpTitle">
 <h3 id="helpTitle">What is TraceDrop?</h3>
-<p>Rate real, processed two-minute fiber photometry traces based on how good the signal looks to you.</p>
+<p>Rate two-minute processed fiber photometry traces. Real and systematically simulated signals are mixed; source and repeat status are hidden during play and recorded in your CSV.</p>
 <div class="help-rules"><span class="good">→ Swipe right: Good</span><span class="bad">← Swipe left: Bad</span><span class="muted">↓ Let it fall: No rating</span></div>
-<p>For closer FPViz agreement, look for clear upward transients with fast rises and slower decays, rather than sharp noise spikes or drift. Use your judgment: reference-channel contamination is not visible here.</p>
+<p>Use your own judgment. After a short warm-up, each ten-trial block targets seven simulated, two real, and one delayed repeat to study consistency. Simulated traces vary known signal, noise, and artifact parameters. Reference-channel contamination is not directly visible here.</p>
 <p>The goal is to understand how people judge signal quality and improve automated photometry quality control.</p>
 <p>See FPViz agreement and your rater profile in Stats. The radar compares your good/bad decisions with FPViz on five quality features. Further out means you favor better values on that feature; the midpoint means no association. FPViz is experimental, not a ground-truth answer key.</p>
 <p class="help-note">Ratings stay on this device. Sharing and the leaderboard are currently demos.</p>
@@ -308,15 +308,66 @@ function diverseOrder(excluded=[]){
 }
 function makeWindows(n=BLOCK){return Array.from({length:n},()=>({start_s:90,duration_s:120}));}
 function windowOf(s,i){return s.windows?.[i]||{start_s:0,duration_s:300};}
-function ensureNextTrace(){if(session.rows.length<session.order.length)return;const next=diverseOrder(session.order.slice(-BLOCK));session.windows=Array.from({length:session.order.length},(_,i)=>windowOf(session,i));session.order.push(...next);session.windows.push(...makeWindows(next.length));persist();}
+
+const SIM_VERSION='td-sim-v1', SIM_COUNT=384, REAL_COUNT=562, SIM_SHARDS=8, HYBRID_VERSION=1;
+const SIM_FACTORS=["transient_amp_pct","transient_rate_per_min","rise_time_s","decay_rise_ratio","negative_event_fraction","white_noise_pct","colored_noise_pct","colored_noise_tau_s","motion_amp_pct","motion_rate_per_min","reference_neural_leakage","bleach_pct","baseline_drift_pct"];
+const HYBRID_CSV=['source_type','trial_type','planned_source','repeat_of_session_id','repeat_of_trial','repeat_lag_trials','simulation_model','simulation_seed','simulation_design_block','simulation_fit_retry','sim_display_normalization',...SIM_FACTORS.map(k=>'sim_'+k),'sim_realized_transients','sim_realized_motion_events','sim_ground_truth_r','sim_display_clipped_fraction','fpviz_peak_dominance','fpviz_low_fraction','fpviz_decay_rise','fpviz_reference_r','fpviz_transient_z'];
+let realBank=[],simBank=[],simById=new Map();
+function isSim(id){return typeof id==='string'&&id.startsWith('SIM');}
+function sourceOf(id){return isSim(id)?'simulated':'real';}
+function centeredWindow(id,start,dur){return isSim(id)?start===0&&dur===120:[60,120,300].includes(dur)&&start===(300-dur)/2;}
+function initHybrid(s){
+ if(s.hybrid?.version===HYBRID_VERSION)return;
+ s.windows=Array.from({length:s.rows.length},(_,i)=>windowOf(s,i));s.order=s.rows.map(r=>r.trace_id);
+ s.hybrid={version:HYBRID_VERSION,start:s.rows.length,block:-1,slots:[]};
+}
+function hybridSlot(s){
+ const i=s.rows.length-s.hybrid.start,block=Math.floor(i/10),pos=i%10;
+ if(s.hybrid.block!==block){s.hybrid.block=block;s.hybrid.slots=shuffle(block===0?['simulated','simulated','simulated','simulated','simulated','simulated','simulated','simulated','real','real']:['simulated','simulated','simulated','simulated','simulated','simulated','simulated','real','real','repeat']);}
+ return s.hybrid.slots[pos];
+}
+function eligibleRepeat(s){
+ const recent=new Set(s.rows.slice(-9).map(r=>r.trace_id)),done=new Set(s.rows.filter(r=>r.trial_type==='repeat').map(r=>r.trace_id));
+ const seen=new Set(),candidate=[];
+ for(let i=s.hybrid.start;i<s.rows.length-9;i++){const r=s.rows[i];if(!['right','left'].includes(r.outcome)||r.trial_type!=='new'||recent.has(r.trace_id)||done.has(r.trace_id)||seen.has(r.trace_id))continue;seen.add(r.trace_id);candidate.push({id:r.trace_id,trial:i+1});}
+ return shuffle(candidate)[0]||null;
+}
+function previousFor(s,id){
+ const matches=allSessions().filter(x=>x.participant===s.participant);
+ for(let j=matches.length-1;j>=0;j--){const x=matches[j];for(let i=x.rows.length-1;i>=0;i--){const r=x.rows[i];if(r.trace_id===id&&(r.snippet_duration_s??300)===120&&(r.snippet_start_s??0)===(isSim(id)?0:90))return {id:x.id,trial:i+1};}}
+ return null;
+}
+function pickNew(s,source){
+ const bankFor=source==='simulated'?simBank:realBank;
+ const seen=new Set(allSessions().filter(x=>x.participant===s.participant).flatMap(x=>x.rows.filter(r=>(r.snippet_duration_s??300)===120&&(r.snippet_start_s??0)===(isSim(r.trace_id)?0:90)).map(r=>r.trace_id)));
+ const recent=new Set(s.rows.slice(-10).map(r=>r.trace_id));
+ const novel=bankFor.filter(t=>!seen.has(t.trace_id));
+ const chosen=shuffle(novel.length?novel:bankFor.filter(t=>!recent.has(t.trace_id)))[0]||bankFor[0];
+ const prev=novel.length?null:previousFor(s,chosen.trace_id);
+ return {id:chosen.trace_id,type:novel.length?'new':'recycled',prev};
+}
+function makeHybridTrial(s){
+ const slot=hybridSlot(s);let chosen;
+ if(slot==='repeat'){const r=eligibleRepeat(s);if(r)chosen={id:r.id,type:'repeat',prev:{id:s.id,trial:r.trial}};}
+ if(!chosen)chosen=pickNew(s,slot==='real'?'real':'simulated');
+ const source=sourceOf(chosen.id),prev=chosen.prev;
+ return {id:chosen.id,window:{start_s:source==='simulated'?0:90,duration_s:120,source_type:source,trial_type:chosen.type,planned_source:slot,repeat_of_session_id:prev?.id||'',repeat_of_trial:prev?.trial??'',repeat_lag_trials:prev&&prev.id===s.id?s.rows.length+1-prev.trial:''}};
+}
+function ensureNextTrace(){initHybrid(session);if(session.rows.length<session.order.length)return;const next=makeHybridTrial(session);session.order.push(next.id);session.windows.push(next.window);persist();}
+function hybridFields(row){
+ const t=simById.get(row.trace_id),source=row.source_type||sourceOf(row.trace_id),meta=row.simulation||t||null;
+ const metrics=row.simulation?.metrics||fpMetrics?.[row.trace_id]?.[row.snippet_duration_s??300]||[];
+ return [source,row.trial_type||'legacy',row.planned_source||'',row.repeat_of_session_id||'',row.repeat_of_trial??'',row.repeat_lag_trials??'',meta?(meta.model||SIM_VERSION):'',meta?.seed??'',meta?.design_block??'',meta?.fit_retry??'',meta?(meta.normalization||'whole_window_z'):'',...SIM_FACTORS.map(k=>meta?.params?.[k]??''),meta?.realized_transients??'',meta?.realized_motion_events??'',meta?.ground_truth_r??'',meta?.display_clipped_fraction??'',...Array.from({length:5},(_,i)=>metrics[i]??'')];
+}
+
 function counts(rows){return {right:rows.filter(r=>r.outcome==='right').length,left:rows.filter(r=>r.outcome==='left').length,no_response:rows.filter(r=>r.outcome==='no_response').length};}
-function fpScore(row){const duration=row.snippet_duration_s??300,start=row.snippet_start_s??0;if(start!==(300-duration)/2||![60,120,300].includes(duration))return {score:null,status:'unavailable'};const item=fpScores?.[row.trace_id];if(!item||!Object.hasOwn(item,String(duration)))return {score:null,status:'unavailable'};const score=item[duration];return Number.isFinite(score)?{score,status:score>=FPVIZ_THRESHOLD?'good':'bad'}:{score:null,status:'unscored'};}
+function fpScore(row){const duration=row.snippet_duration_s??300,start=row.snippet_start_s??0;if(!centeredWindow(row.trace_id,start,duration))return {score:null,status:'unavailable'};const item=row.simulation&&Object.hasOwn(row.simulation,'score')?{'120':row.simulation.score}:fpScores?.[row.trace_id];if(!item||!Object.hasOwn(item,String(duration)))return {score:null,status:'unavailable'};const score=item[duration];return Number.isFinite(score)?{score,status:score>=FPVIZ_THRESHOLD?'good':'bad'}:{score:null,status:'unscored'};}
 function fpAgreement(row,fp=fpScore(row)){if(!['good','bad'].includes(fp.status)||!['left','right'].includes(row.outcome))return null;return (row.outcome==='right')===(fp.status==='good');}
 function agreementStats(rows){let rated=0,compared=0,matched=0,unscored=0,unavailable=0;for(const row of rows){if(!['left','right'].includes(row.outcome))continue;rated++;const fp=fpScore(row),agree=fpAgreement(row,fp);if(agree===null){if(fp.status==='unscored')unscored++;else unavailable++;continue;}compared++;if(agree)matched++;}return {rated,compared,matched,unscored,unavailable,percent:compared?Math.round(100*matched/compared):null};}
 function renderAgreement(rows=playerRows()){const a=agreementStats(rows),value=a.percent===null?'—':a.percent+'%',detail=fpScores?(a.compared?a.matched+'/'+a.compared+' agree':'No comparable ratings')+(a.unscored?' · '+a.unscored+' unscored':'')+(a.unavailable?' · '+a.unavailable+' unavailable':''):'FPViz scores unavailable';for(const id of ['fpAgreement','pauseAgreement'])$(id).textContent=value;for(const id of ['fpRing','pauseRing'])$(id).style.setProperty('--agreement',(a.percent??0)+'%');for(const id of ['fpAgreementDetail','pauseAgreementDetail']){$(id).textContent=detail;$(id).title='FPViz ≥80 good; <80 bad; '+a.unscored+' unscored, '+a.unavailable+' unavailable. Agreement is not validation.';}}
-function rowFor(id,outcome,elapsed,input){return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'31',timeout_ms:LIMIT,snippet_start_s:currentWindow.start_s,snippet_duration_s:currentWindow.duration_s,snippet_id:id+':'+currentWindow.start_s+'-'+(currentWindow.start_s+currentWindow.duration_s)};}
+function rowFor(id,outcome,elapsed,input){const w=currentWindow,t=simById.get(id);const simulation=t?{model:SIM_VERSION,normalization:'whole_window_z',score:t.score,metrics:t.metrics,seed:t.seed,design_block:t.design_block,fit_retry:t.fit_retry,params:t.params,realized_transients:t.realized_transients,realized_motion_events:t.realized_motion_events,ground_truth_r:t.ground_truth_r,display_clipped_fraction:t.display_clipped_fraction}:null;return {trace_id:id,outcome,reaction_time_ms:outcome==='no_response'?'':Math.round(elapsed),exposure_time_ms:Math.round(elapsed),input_method:input,protocol_version:'32',timeout_ms:LIMIT,snippet_start_s:w.start_s,snippet_duration_s:w.duration_s,snippet_id:id+':'+w.start_s+'-'+(w.start_s+w.duration_s),source_type:w.source_type||sourceOf(id),trial_type:w.trial_type||'legacy',planned_source:w.planned_source||'',repeat_of_session_id:w.repeat_of_session_id||'',repeat_of_trial:w.repeat_of_trial??'',repeat_lag_trials:w.repeat_lag_trials??'',...(simulation?{simulation}:{})};}
 function csvCell(v){let s=String(v??'');if(typeof v==='string'&&/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
-function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id','fpviz_score','fpviz_prediction','fpviz_agrees','fpviz_good_at_least','fpviz_bad_below','fpviz_engine_commit'];return [headers.join(','),...s.rows.map((r,i)=>{const fp=fpScore(r),agree=fpAgreement(r,fp);return [s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300',fp.score??'',fp.status,agree===null?'':agree?'yes':'no',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_COMMIT:''].map(csvCell).join(',')})].join('\r\n')+'\r\n';}
+function csvFor(s){const headers=['session_id','participant_id','trial','trace_id','outcome','reaction_time_ms','exposure_time_ms','input_method','rated_at_utc','protocol_version','timeout_ms','snippet_start_s','snippet_duration_s','snippet_id','fpviz_score','fpviz_prediction','fpviz_agrees','fpviz_good_at_least','fpviz_bad_below','fpviz_engine_commit',...HYBRID_CSV];return [headers.join(','),...s.rows.map((r,i)=>{const fp=fpScore(r),agree=fpAgreement(r,fp);return [s.id,s.participant,i+1,r.trace_id,r.outcome,r.reaction_time_ms,r.exposure_time_ms,r.input_method,r.rated_at_utc,r.protocol_version||'1',r.timeout_ms||10000,r.snippet_start_s??0,r.snippet_duration_s??300,r.snippet_id||r.trace_id+':0-300',fp.score??'',fp.status,agree===null?'':agree?'yes':'no',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_THRESHOLD:'',fpScores?FPVIZ_COMMIT:'',...hybridFields(r)].map(csvCell).join(',')})].join('\r\n')+'\r\n';}
 function allSessions(){let history=[];try{history=JSON.parse(localStorage.getItem(HISTORY)||'[]');if(!Array.isArray(history))history=[];}catch{}const map=new Map(history.map(s=>[s.id,s]));if(session)map.set(session.id,session);return [...map.values()];}
 function persist(){try{localStorage.setItem(STORAGE,JSON.stringify(session));localStorage.setItem(HISTORY,JSON.stringify(allSessions()));}catch(e){/* CSV remains available in memory. */}}
 function restore(){try{return JSON.parse(localStorage.getItem(STORAGE));}catch{return null;}}
@@ -390,7 +441,7 @@ function metricAUC(samples,axis,label){
 }
 function profileSamples(rows){
  const unique=new Map();
- for(const row of rows){if(!['right','left'].includes(row.outcome))continue;const dur=row.snippet_duration_s??300,start=row.snippet_start_s??0;if(![60,120,300].includes(dur)||start!==(300-dur)/2)continue;const m=fpMetrics?.[row.trace_id]?.[dur];const fp=fpScore(row);if(!Array.isArray(m)||m.length!==5||!m.every(Number.isFinite)||!Number.isFinite(fp.score))continue;unique.set(row.trace_id+':'+dur,{metrics:m,human:row.outcome==='right',fp:fp.status==='good'});}
+ for(const row of rows){if(!['right','left'].includes(row.outcome))continue;const dur=row.snippet_duration_s??300,start=row.snippet_start_s??0;if(!centeredWindow(row.trace_id,start,dur))continue;const m=row.simulation?.metrics||fpMetrics?.[row.trace_id]?.[dur];const fp=fpScore(row);if(!Array.isArray(m)||m.length!==5||!m.every(Number.isFinite)||!Number.isFinite(fp.score))continue;unique.set(row.trace_id+':'+dur,{metrics:m,human:row.outcome==='right',fp:fp.status==='good'});}
  return [...unique.values()];
 }
 const radarPoint=(i,r)=>[175+Math.sin(i*Math.PI*2/5)*r,79-Math.cos(i*Math.PI*2/5)*r];
@@ -414,7 +465,7 @@ function renderPlayerStats(){const rows=playerRows(),c=counts(rows),times=rows.f
 function openStats(){setPaused(true);show('summary');renderPlayerStats();$('participant').value=session.participant||'';updateStats();}
 function resumeStats(){unlockAudio();const participant=$('participant').value.trim();if(participant!==session.participant){session.completed=true;delete session.pendingMilestone;persist();start(participant);return;}show('game');setPaused(false);}
 function start(participant=session?.participant||''){if(bank.length<BLOCK)return;session={id:uuid(),participant,order:[],windows:[],rows:[],completed:false};persist();show('game');newTrial();}
-function launchGame(){if(bank.length!==562||$('setup').hidden)return;unlockAudio();const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;delete session.pendingMilestone;if(!session.completed){session.windows=Array.from({length:session.order.length},(_,i)=>i<session.rows.length?windowOf(session,i):{start_s:90,duration_s:120});persist();show('game');newTrial();return;}persist();}start();}
+function launchGame(){if(realBank.length!==REAL_COUNT||simBank.length!==SIM_COUNT||$('setup').hidden)return;unlockAudio();const saved=restore();if(saved&&Array.isArray(saved.rows)&&Array.isArray(saved.order)&&saved.order.every(id=>bank.some(t=>t.trace_id===id))){session=saved;delete session.pendingMilestone;if(!session.completed){initHybrid(session);persist();show('game');newTrial();return;}persist();}start();}
 $('go').addEventListener('click',launchGame);
 syncFeedback();$('feedback').addEventListener('click',()=>{feedbackEnabled=!feedbackEnabled;try{localStorage.setItem(FEEDBACK_PREF,feedbackEnabled?'on':'off');}catch{}syncFeedback();if(feedbackEnabled)unlockAudio();});
 let resumeAfterHelp=false;
@@ -445,7 +496,24 @@ async function loadBank(){
   return chunks.flat();
 }
 async function loadFPVizScores(){try{const response=await fetch('data/fpviz-scores.json');if(!response.ok)throw Error('unavailable');const data=await response.json();if(data.engine_commit!==FPVIZ_COMMIT||Object.keys(data.scores).length!==562)throw Error('invalid');return data.scores;}catch{return null;}}
-Promise.all([loadBank(),loadFPVizScores(),loadFPVizMetrics()]).then(([data,scores,metrics])=>{fpScores=scores;fpMetrics=metrics;if(!Array.isArray(data)||data.length!==562)throw Error('Incomplete trace bank');bank=data;pools=buildPools(bank);drawTitleArt();$('go').disabled=false;$('loadStatus').hidden=true;}).catch(()=>{$('loadStatus').textContent='Unable to load traces. Refresh to try again.';});
+
+async function loadSimBank(){
+ const chunks=await Promise.all(Array.from({length:SIM_SHARDS},async(_,i)=>{
+  const response=await fetch('data/sim-'+String(i).padStart(2,'0')+'.json.gz.b64');if(!response.ok)throw Error('Simulation bank unavailable');
+  const bytes=Uint8Array.from(atob((await response.text()).trim()),c=>c.charCodeAt(0));
+  const data=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  if(data.version!==SIM_VERSION||data.engine_commit!==FPVIZ_COMMIT||data.scale!==1000||data.sample_interval_s!==.1)throw Error('Wrong simulation bank version');
+  return data.items.map(t=>{const packed=Uint8Array.from(atob(t.z_b64),c=>c.charCodeAt(0));if(packed.length!==2400)throw Error('Invalid simulated waveform');const view=new DataView(packed.buffer);const z=Array.from({length:1200},(_,j)=>view.getInt16(j*2,true)/data.scale);const {z_b64,...meta}=t;return {...meta,offset_s:0,sample_interval_s:data.sample_interval_s,z};});
+ }));
+ const items=chunks.flat();if(items.length!==SIM_COUNT||new Set(items.map(t=>t.trace_id)).size!==SIM_COUNT)throw Error('Incomplete simulation bank');return items;
+}
+Promise.all([loadBank(),loadFPVizScores(),loadFPVizMetrics(),loadSimBank()]).then(([data,scores,metrics,sim])=>{
+ if(!Array.isArray(data)||data.length!==REAL_COUNT)throw Error('Incomplete real trace bank');
+ realBank=data;simBank=sim;simById=new Map(sim.map(t=>[t.trace_id,t]));bank=[...data,...sim];
+ fpScores={...(scores||{}),...Object.fromEntries(sim.map(t=>[t.trace_id,{'120':t.score}]))};
+ fpMetrics={...(metrics||{}),...Object.fromEntries(sim.map(t=>[t.trace_id,{'120':t.metrics}]))};
+ drawTitleArt();$('go').disabled=false;$('loadStatus').hidden=true;
+}).catch(()=>{$('loadStatus').textContent='Unable to load traces. Refresh to try again.';});
 
 </script>
 </body>
