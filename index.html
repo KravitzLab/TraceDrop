@@ -263,13 +263,25 @@
  #titleArt svg>g{animation:sketch-reset 7s linear infinite}
  @keyframes sketch-reset{0%,94%{opacity:1}100%{opacity:0}}
 }
+
+/* Single-line toolbar; only the version is repeated after the title screen. */
+.header{height:52px;gap:6px;flex-wrap:nowrap}
+.header h1{white-space:nowrap;flex:none;line-height:1;letter-spacing:0}
+.header h1 .version{margin:0;font-size:11px;vertical-align:baseline}
+.header-actions{gap:3px;flex:1;min-width:0;justify-content:space-between;flex-wrap:nowrap}
+.header-actions button{flex:0 0 auto;min-width:35px;min-height:44px;width:auto;padding:0 4px;text-align:center;white-space:nowrap}
+.header-actions #stats{font-size:14px}
+.header-actions #pause{font-size:20px}
+.shell:not(:has(#game:not([hidden]))) .game-only{display:none!important}
+.shell:not(:has(#game:not([hidden]))) .header-actions{flex:0 0 auto;gap:8px}
+@media(max-width:330px){.header{gap:3px}.header-actions{gap:1px}.header-actions button{min-width:31px;padding:0 3px}.header-actions #stats{font-size:13px}.header h1 .version{font-size:10px}}
 </style>
 </head>
 <body>
 <main class="shell">
 <header class="header">
-<h1>TRACE<span class="brand-drop">DROP</span> <span class="version">v0.41.4</span></h1>
-<div class="header-actions"><button id="home" class="text-button home-button" aria-label="Main menu" hidden>←</button><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button><button id="help" class="text-button help-toggle" aria-label="About TraceDrop" aria-haspopup="dialog" title="About TraceDrop">?</button></div>
+<h1><span class="sr-only">TraceDrop </span><span class="version">v0.41.5</span></h1>
+<div class="header-actions"><button id="home" class="text-button home-button" aria-label="Main menu" hidden>←</button><button id="feedback" class="text-button feedback-toggle" aria-label="Sound and vibration on" aria-pressed="true" title="Toggle sound and vibration">♪</button><button id="help" class="text-button help-toggle" aria-label="About TraceDrop" aria-haspopup="dialog" title="About TraceDrop">?</button><button id="stats" class="text-button stats-button game-only">Stats</button><button id="pause" class="text-button pause-button game-only" aria-label="Pause">Ⅱ</button></div>
 </header>
 
 <section id="setup" class="setup">
@@ -318,7 +330,7 @@
 </section>
 
 <section id="game" hidden>
-<div class="game-meta"><span id="modeLabel" class="sr-only">Live Recorder</span><button id="stats" class="text-button stats-button">Stats</button><button id="pause" class="text-button" aria-label="Pause">Ⅱ</button></div>
+<span id="modeLabel" class="sr-only">Live Recorder</span>
 <div class="board" id="board" aria-label="Real photometry recording">
 <div class="timerTrack"><div id="timerBar"></div></div>
 <div id="lane" class="lane">
@@ -768,6 +780,7 @@ Promise.all([loadFPVizScores(),loadFPVizMetrics(),loadRealDualBank(),loadSimBank
 </script>
 </body>
 </html>
+
 
 
 
