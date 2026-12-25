@@ -1,0 +1,21 @@
+{
+  "version": "td-sim-v2",
+  "engine_commit": "2da12015576b11c8ae6456d02de33d786fa431e1",
+  "design": "96 paired anchors, one intermediate per anchor and a severe variant for 48 anchors; 8 balanced perturbation families",
+  "families": [
+    "white_noise",
+    "colored_noise",
+    "motion",
+    "reference_leakage",
+    "baseline_drift",
+    "bleaching",
+    "negative_transients",
+    "transient_shape"
+  ],
+  "count": 240,
+  "shards": 5,
+  "sample_interval_s": 0.1,
+  "duration_s": 120,
+  "display_norm": "whole_window_z",
+  "clean_anchor_eligibility": "latent recovery r >= 0.8; >= 8 generated events; <= 0.5% clipped; no FPViz score selection"
+}
